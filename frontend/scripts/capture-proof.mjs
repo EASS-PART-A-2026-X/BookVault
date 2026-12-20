@@ -145,7 +145,12 @@ async function reader(username, displayName, profile) {
     return res.status() === 204 ? null : res.json();
   };
   const reg = await context.request.post(`${BASE}/api/auth/register`, {
-    data: { username, password: PASSWORD, display_name: displayName },
+    data: {
+      username,
+      email: `${username}@example.com`,
+      password: PASSWORD,
+      display_name: displayName,
+    },
   });
   if (reg.status() === 409) await api('POST', '/auth/login', { username, password: PASSWORD });
   else if (!reg.ok()) throw new Error(`register ${username} -> ${reg.status()}`);

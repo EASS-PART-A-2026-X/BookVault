@@ -4,8 +4,10 @@ Book Vault after EX2: readers have **accounts**, a **private vault each**, and c
 other readers, read their reviews and follow them**. Public profiles can be followed at
 once; private ones need an accepted follow request.
 
-Produced on **2026-11-24** on macOS from branch `social` (S1 `62aef18`, S2 `400f54e`, plus
-the S3 changes committed with this file).
+The text files (test and Docker output) were produced on **2026-11-24** on macOS from branch
+`social` (S1 `62aef18`, S2 `400f54e`, plus the S3 changes committed with this file), so their
+test counts are from that day. The **screenshots were retaken on 2026-12-20** and show the
+current app, including AI search and password reset.
 
 - **Text files** hold exact commands with full, unedited output, each ending in
   `[exit code: N]`. Every exit code is 0.
@@ -14,6 +16,8 @@ the S3 changes committed with this file).
   (Playwright + Chromium, 1280×860 at 2×), driving three demo readers (Eleanor, Mira, Theo)
   in separate browser contexts against a **Docker Compose stack**. That stack is a
   throwaway project (`-p bvproof`, fresh volume), so no real data was touched.
+  Screenshots 27–31 were taken the same way on the same stack, but by a separate one-off
+  script: `capture-proof.mjs` regenerates 01–26 only.
 - The EX2 evidence as submitted is unchanged in [`../ex2/`](../ex2/PROOF-EX2.md).
 
 ## Summary
@@ -28,6 +32,8 @@ the S3 changes committed with this file).
 | Settings: name, bio, public/private | Screenshot 24 | ✅ |
 | EX2 features still work, now per user | Screenshots 03–16; e2e book flow | ✅ |
 | Quality gates | [01](01-backend-checks.txt)–[04](04-playwright-e2e.txt) | ✅ 146 pytest (100% coverage) · 122 Vitest · 3 e2e |
+| Password reset, change email and password | Screenshots 27, 31 | ✅ |
+| AI search (EX3) | Screenshots 28–30, with the offline `fake` model | ✅ |
 | Docker, persistence, upgrade | [05-docker.txt](05-docker.txt), screenshot 26 | ✅ |
 
 ## Evidence files
@@ -155,6 +161,25 @@ Rules covered by `test_social.py` (27 tests), all in [01-backend-checks.txt](01-
   - Exact match first, then prefix matches, then the rest.
   - `%` and `_` match literally.
   - Ignores case.
+
+## 4. Added since: AI search and password reset
+
+**Ask in plain English.** The AI service turns the question into filters, shown as chips, and
+returns only the reader's own matching books. These were taken with `AI_MODEL=fake`, the
+offline keyword model, so the answer says "Keyword match (offline fake model)". Results with a
+real model are in [`eval/results.md`](../../../eval/results.md).
+
+| Ask page | Answer |
+|---|---|
+| ![Ask page](28-ask-ai.png) | ![AI search results](29-ask-ai-results.png) |
+
+| Answer at phone width | Settings: profile, email and password |
+|---|---|
+| ![AI search on a phone](30-ask-ai-phone.png) | ![Settings with email and password](31-settings-email-password.png) |
+
+**Forgot password:** asks for the account's email and sends a single-use link.
+
+![Forgot password](27-forgot-password.png)
 
 ## Bugs found and fixed while building this
 
