@@ -19,6 +19,7 @@ from argon2 import PasswordHasher
 from argon2.exceptions import InvalidHashError, VerificationError
 from fastapi import APIRouter, BackgroundTasks, Cookie, Depends, HTTPException, Response, status
 from sqlalchemy import delete, func, select, update
+from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
 from app.database import get_db
@@ -197,7 +198,13 @@ def register(payload: RegisterRequest, response: Response, db: Session = Depends
         password_hash=hash_password(payload.password),
     )
     db.add(user)
-    db.flush()
+    try:
+        db.flush()
+    except IntegrityError:
+        # Someone took the name or email after the checks above; the unique index caught it.
+        db.rollback()
+        taken = EMAIL_TAKEN if _email_taken(db, payload.email) else USERNAME_TAKEN
+        raise HTTPException(status_code=status.HTTP_409_CONFLICT, detail=taken) from None
     if is_first_user:
         # Books created before accounts existed belong to whoever sets the app up.
         db.execute(update(Book).where(Book.owner_id.is_(None)).values(owner_id=user.id))
@@ -282,6 +289,12 @@ def change_email(
     if _email_taken(db, payload.email, user):
         raise HTTPException(status_code=status.HTTP_409_CONFLICT, detail=EMAIL_TAKEN)
     user.email = payload.email
+    try:
+        db.flush()
+    except IntegrityError:
+        # Another account took it after the check above; the unique index caught it.
+        db.rollback()
+        raise HTTPException(status_code=status.HTTP_409_CONFLICT, detail=EMAIL_TAKEN) from None
     db.execute(delete(PasswordReset).where(PasswordReset.user_id == user.id))
     db.commit()
     db.refresh(user)

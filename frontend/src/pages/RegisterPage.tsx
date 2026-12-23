@@ -84,8 +84,8 @@ export function RegisterPage() {
       if (error instanceof ApiError && error.status === 409) {
         // The backend says which one is taken.
         const fieldErrors = /email/i.test(error.message)
-          ? { email: 'That email is already used by another account.' }
-          : { username: 'That username is taken. Try another one.' };
+          ? { email: 'This email already has an account. Log in, or use a different email.' }
+          : { username: 'This username is already taken. Please choose a different one.' };
         setErrors(fieldErrors);
         focusFirst(fieldErrors);
       } else if (error instanceof ValidationError) {

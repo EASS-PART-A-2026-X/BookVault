@@ -187,7 +187,9 @@ describe('sign up', () => {
     await fill(user, COMPLETE);
     await user.click(screen.getByRole('button', { name: 'Create account' }));
 
-    expect(await screen.findByText('That username is taken. Try another one.')).toBeInTheDocument();
+    expect(
+      await screen.findByText('This username is already taken. Please choose a different one.'),
+    ).toBeInTheDocument();
     await waitFor(() => expect(screen.getByLabelText('Username')).toHaveFocus());
   });
 
@@ -201,7 +203,9 @@ describe('sign up', () => {
     await user.click(screen.getByRole('button', { name: 'Create account' }));
 
     expect(
-      await screen.findByText('That email is already used by another account.'),
+      await screen.findByText(
+        'This email already has an account. Log in, or use a different email.',
+      ),
     ).toBeInTheDocument();
     await waitFor(() => expect(screen.getByLabelText('Email')).toHaveFocus());
     expect(screen.getByLabelText('Username')).not.toHaveAttribute('aria-invalid');

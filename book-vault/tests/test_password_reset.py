@@ -337,6 +337,19 @@ def test_change_email_to_one_in_use(make_client: MakeClient) -> None:
     assert change_email(gal, "gal@example.com").status_code == 200  # own email: fine
 
 
+def test_change_email_taken_at_the_same_moment(
+    make_client: MakeClient, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    gal = make_client("gal")
+    make_client("mira")
+    # As if mira's email was saved just after the check: only the unique index is left.
+    monkeypatch.setattr("app.auth._email_taken", lambda *args: False)
+    response = change_email(gal, "mira@example.com")
+    assert response.status_code == 409
+    assert response.json() == {"detail": EMAIL_TAKEN}
+    assert gal.get("/auth/me").json()["email"] == "gal@example.com"
+
+
 def test_change_email_validation_and_login(
     make_client: MakeClient, anon_client: TestClient
 ) -> None:

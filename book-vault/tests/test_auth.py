@@ -10,7 +10,8 @@ from fastapi.testclient import TestClient
 from sqlalchemy import Engine, create_engine, inspect, select, text, update
 from sqlalchemy.orm import Session
 
-from app.auth import SESSION_COOKIE
+from app import auth
+from app.auth import EMAIL_TAKEN, SESSION_COOKIE, USERNAME_TAKEN
 from app.main import app
 from app.migrations import migrate
 from app.models import AuthSession, User
@@ -77,6 +78,35 @@ def test_username_taken_is_case_insensitive(anon_client: TestClient) -> None:
     response = register(anon_client, "GAL")
     assert response.status_code == 409
     assert response.json() == {"detail": "Username already taken"}
+
+
+@pytest.mark.parametrize(
+    ("name", "email", "detail"),
+    [("gal", "rival@example.com", USERNAME_TAKEN), ("rival", "gal@example.com", EMAIL_TAKEN)],
+)
+def test_two_sign_ups_at_the_same_moment(
+    anon_client: TestClient,
+    engine: Engine,
+    monkeypatch: pytest.MonkeyPatch,
+    name: str,
+    email: str,
+    detail: str,
+) -> None:
+    """The rival is saved after our "is it taken?" checks and before our own save."""
+    real_hash = auth.hash_password
+
+    def hash_while_rival_signs_up(password: str) -> str:
+        with Session(engine) as db:
+            db.add(User(username=name, email=email, display_name=name, password_hash="x"))
+            db.commit()
+        return real_hash(password)
+
+    monkeypatch.setattr(auth, "hash_password", hash_while_rival_signs_up)
+    response = register(anon_client, "gal")
+    assert response.status_code == 409
+    assert response.json() == {"detail": detail}
+    with Session(engine) as db:
+        assert len(db.scalars(select(User)).all()) == 1
 
 
 E = "gal@example.com"
