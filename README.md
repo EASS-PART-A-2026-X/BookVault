@@ -43,6 +43,17 @@ EX2 [docs/proof/ex2/PROOF-EX2.md](docs/proof/ex2/PROOF-EX2.md), EX1
 | 9 | Video script | [`docs/video-script.md`](docs/video-script.md): about 4:30, 10 shots with timestamps and narration | |
 | 10 | Runbook | [`RUNBOOK.md`](RUNBOOK.md): run, health, logs, backup and restore (tested), incidents, key rotation | |
 
+## Open-source contributions
+
+Three pull requests by gal amshalem ([@galamshalem](https://github.com/galamshalem)), each merged
+into the main development branch of an official open-source repository with more than 10,000 stars.
+
+| Contributor | Repository | License | Stars (date checked) | Pull request | Summary | Merge evidence |
+|---|---|---|---|---|---|---|
+| gal amshalem (@galamshalem) | [remix-run/react-router](https://github.com/remix-run/react-router) | [MIT](https://github.com/remix-run/react-router/blob/main/LICENSE.md) | 56,676 (2026-12-23) | [remix-run/react-router#15834](https://github.com/remix-run/react-router/pull/15834), opened 2026-11-24 | Documents that `ScrollRestoration` restores the position as soon as a navigation completes, so it depends on the page height at that moment | Merged into `main` on 2026-11-30 by @brophdawg11: [`79323d7`](https://github.com/remix-run/react-router/commit/79323d75cbbc7b98034a1c95b443ebd6d40c0cea) |
+| gal amshalem (@galamshalem) | [encode/django-rest-framework](https://github.com/encode/django-rest-framework) | [BSD-3-Clause](https://github.com/encode/django-rest-framework/blob/main/LICENSE.md) | 30,268 (2026-12-20) | [encode/django-rest-framework#10163](https://github.com/encode/django-rest-framework/pull/10163), opened 2026-12-20 | Fixes the custom router example: with `lookup_field = 'username'` the action must accept `username`, not `pk` | Merged into `main` on 2026-12-21 by @browniebroke: [`9ab5e8d`](https://github.com/encode/django-rest-framework/commit/9ab5e8d5785cb046789851c1636191c1303053e5) |
+| gal amshalem (@galamshalem) | [faker-js/faker](https://github.com/faker-js/faker) | [MIT](https://github.com/faker-js/faker/blob/next/LICENSE) | 15,589 (2026-12-22) | [faker-js/faker#4369](https://github.com/faker-js/faker/pull/4369), opened 2026-12-22 | Updates the contributing guide to name the current build tool, `tsdown`, and fixes the broken link to its config file | Merged into `next` (the default branch) on 2026-12-22 by @xDivisionByZerox: [`292ed4e`](https://github.com/faker-js/faker/commit/292ed4e2e0b400f1b3b15a3812fa35cbb90c0dc6) |
+
 ## Architecture
 
 ```
