@@ -159,9 +159,8 @@ export interface Profile extends UserSummary {
   follows_you: boolean;
 }
 
-export interface FollowRequest {
-  username: string;
-  display_name: string;
+/** follow_status: whether you follow the person asking (for "Follow back"). */
+export interface FollowRequest extends UserSummary {
   requested_at: string;
 }
 

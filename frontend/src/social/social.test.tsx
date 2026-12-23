@@ -1,11 +1,12 @@
 /** People search, profiles (public / private / requested / following), requests, settings. */
-import { screen, waitFor, within } from '@testing-library/react';
-import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { act, screen, waitFor, within } from '@testing-library/react';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { ApiError, NetworkError } from '../api/books';
+import { POLL_MS } from '../hooks/usePolling';
 import { makeBook } from '../test/fixtures';
 import { READER, mocked, resetApiMocks } from '../test/mockApi';
 import { renderApp } from '../test/render';
-import type { Profile, UserSummary } from '../types';
+import type { FollowRequest, Profile, UserSummary } from '../types';
 
 vi.mock('../api/books', async () => (await import('../test/mockApiFactory')).default());
 
@@ -200,11 +201,15 @@ describe('profile page', () => {
   });
 });
 
+function asking(overrides: Partial<FollowRequest> = {}): FollowRequest {
+  return { ...ALICE, requested_at: '2026-11-24T09:00:00', ...overrides };
+}
+
 describe('follow requests', () => {
   it('shows a badge in the header and lets you accept or decline', async () => {
     const requests = [
-      { username: 'bob', display_name: 'Bob', requested_at: '2026-11-24T09:00:00' },
-      { username: 'carol', display_name: 'Carol', requested_at: '2026-11-24T10:00:00' },
+      asking({ username: 'bob', display_name: 'Bob' }),
+      asking({ username: 'carol', display_name: 'Carol' }),
     ];
     mocked.listFollowRequests.mockResolvedValue(requests);
     mocked.answerFollowRequest.mockResolvedValue();
@@ -223,6 +228,100 @@ describe('follow requests', () => {
     ).toBeInTheDocument();
     await waitFor(() => expect(screen.getByRole('link', { name: 'Requests' })).toBeInTheDocument());
   });
+});
+
+describe('new requests appear without a page refresh', () => {
+  let visibility: DocumentVisibilityState = 'visible';
+
+  beforeEach(() => {
+    visibility = 'visible';
+    vi.useFakeTimers({ shouldAdvanceTime: true });
+    vi.spyOn(document, 'visibilityState', 'get').mockImplementation(() => visibility);
+  });
+  afterEach(() => {
+    vi.useRealTimers();
+    vi.restoreAllMocks();
+  });
+
+  const pass = (ms: number) => act(() => vi.advanceTimersByTimeAsync(ms));
+
+  it('updates the header badge on any page', async () => {
+    await renderApp('/people');
+    expect(screen.getByRole('link', { name: 'Requests' })).toBeInTheDocument();
+    mocked.listFollowRequests.mockResolvedValue([asking()]);
+    await pass(POLL_MS);
+    expect(await screen.findByRole('link', { name: 'Requests (1 waiting)' })).toBeInTheDocument();
+  });
+
+  it('updates the open requests page', async () => {
+    await renderApp('/requests');
+    await screen.findByRole('region', { name: 'No requests right now' });
+    mocked.listFollowRequests.mockResolvedValue([asking()]);
+    await pass(POLL_MS);
+    expect(await screen.findByRole('button', { name: 'Accept Alice Austen' })).toBeInTheDocument();
+  });
+
+  it('asks nothing while the tab is hidden, and at once when you come back', async () => {
+    await renderApp('/people');
+    visibility = 'hidden';
+    mocked.listFollowRequests.mockClear().mockResolvedValue([asking()]);
+    await pass(POLL_MS * 3);
+    expect(mocked.listFollowRequests).not.toHaveBeenCalled();
+
+    visibility = 'visible';
+    act(() => void document.dispatchEvent(new Event('visibilitychange')));
+    expect(await screen.findByRole('link', { name: 'Requests (1 waiting)' })).toBeInTheDocument();
+  });
+
+  it('asks nothing when logged out', async () => {
+    mocked.getMe.mockRejectedValue(new ApiError(401, 'Not logged in', null));
+    await renderApp('/login');
+    await pass(POLL_MS * 2);
+    expect(mocked.listFollowRequests).not.toHaveBeenCalled();
+  });
+});
+
+describe('follow back', () => {
+  async function accept(request: FollowRequest) {
+    mocked.listFollowRequests.mockResolvedValueOnce([request]).mockResolvedValueOnce([request]);
+    mocked.answerFollowRequest.mockResolvedValue();
+    const { user } = await renderApp('/requests');
+    await user.click(await screen.findByRole('button', { name: `Accept ${request.display_name}` }));
+    await screen.findByText(`${request.display_name} can now see your books.`);
+    return user;
+  }
+
+  it('offers to follow a private reader back after you accept', async () => {
+    mocked.followUser.mockResolvedValue('requested');
+    const user = await accept(asking());
+    const offer = screen.getByRole('list', { name: 'Follow back' });
+    await user.click(within(offer).getByRole('button', { name: 'Request to follow back' }));
+    expect(mocked.followUser).toHaveBeenCalledWith('alice');
+    expect(await within(offer).findByRole('button', { name: /^Requested/ })).toBeInTheDocument();
+    expect(within(offer).queryByRole('button', { name: /^Not now/ })).not.toBeInTheDocument();
+  });
+
+  it('follows a public reader back at once', async () => {
+    mocked.followUser.mockResolvedValue('following');
+    const user = await accept(asking(BOB));
+    await user.click(screen.getByRole('button', { name: 'Follow back' }));
+    expect(await screen.findByText('You’re following Bob.')).toBeInTheDocument();
+  });
+
+  it('can be dismissed with "Not now"', async () => {
+    const user = await accept(asking());
+    await user.click(screen.getByRole('button', { name: /^Not now/ }));
+    expect(screen.queryByRole('list', { name: 'Follow back' })).not.toBeInTheDocument();
+    expect(mocked.followUser).not.toHaveBeenCalled();
+  });
+
+  it.each(['following', 'requested'] as const)(
+    'offers nothing when you already follow them (%s)',
+    async (follow_status) => {
+      await accept(asking({ follow_status }));
+      expect(screen.queryByRole('list', { name: 'Follow back' })).not.toBeInTheDocument();
+    },
+  );
 });
 
 describe('settings', () => {

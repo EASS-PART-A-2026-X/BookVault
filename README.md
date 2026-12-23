@@ -281,7 +281,7 @@ down), then removes it. **CI** runs all of the above on every push.
 | **Accounts** | Sign up, log in, log out; every page needs a login and returns you where you were heading; each reader's books are private to them by default |
 | **Password reset** | **Forgot your password?** emails a single-use link that expires in 30 minutes, without revealing whether an address has an account. Setting a new password logs out every device. In **Settings**, change your password (other devices are logged out) or your private email. |
 | **People & profiles** | Search readers by name; profiles show bio, counts and (when allowed) their books as review cards; followers / following lists |
-| **Following** | Public profile → follow instantly. Private → "Request to follow", which they accept or decline from **Requests** (badge in the header). Unfollow, cancel a request, or remove a follower at any time |
+| **Following** | Public profile → follow instantly. Private → "Request to follow", which they accept or decline from **Requests** (badge in the header; new requests appear within about 10 seconds, no refresh). After accepting, you're offered to follow them back. Unfollow, cancel a request, or remove a follower at any time |
 | **Privacy** | In **Settings** choose Private (default, approve each follower) or Public; name, bio and counts are always visible to logged-in readers, books and reviews only as allowed |
 
 ## Repository layout

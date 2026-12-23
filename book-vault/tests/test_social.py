@@ -176,6 +176,22 @@ def test_private_profile_request_then_accept(make_client: MakeClient) -> None:
     assert alice.get("/users/bob/books").status_code == 403
 
 
+def test_requests_say_whether_you_already_follow_them(make_client: MakeClient) -> None:
+    alice, bob, carol = make_client("alice"), make_client("bob"), make_client("carol")
+    make_public(carol)
+    alice.post("/users/carol/follow")
+    bob.post("/users/alice/follow")
+    carol.post("/users/alice/follow")
+
+    def shown() -> list[tuple[str, bool, str]]:
+        rows = alice.get("/follow-requests").json()
+        return [(r["username"], r["is_public"], r["follow_status"]) for r in rows]
+
+    assert shown() == [("bob", False, "none"), ("carol", True, "following")]
+    alice.post("/users/bob/follow")
+    assert shown()[0] == ("bob", False, "requested")
+
+
 def test_declining_a_request_removes_it(make_client: MakeClient) -> None:
     alice, bob = make_client("alice"), make_client("bob")
     bob.post("/users/alice/follow")

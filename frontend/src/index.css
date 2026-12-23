@@ -1625,6 +1625,7 @@ a.user-menu__name.active {
   margin: 0;
   padding: 0;
   display: grid;
+  grid-template-columns: minmax(0, 1fr);
   gap: 10px;
 }
 
@@ -1675,6 +1676,15 @@ a.user-menu__name.active {
   display: flex;
   gap: 8px;
   flex: none;
+}
+
+.follow-back {
+  margin-bottom: 28px;
+}
+
+.follow-back h2 {
+  margin: 0 0 10px;
+  font-size: 1.15rem;
 }
 
 .btn--following:hover:not(:disabled) {
@@ -1855,6 +1865,7 @@ a.user-menu__name.active {
 
   .person__actions {
     width: 100%;
+    flex-wrap: wrap; /* "Request to follow back" + "Not now" don't fit side by side at 320px */
   }
 
   .person__actions .btn {
@@ -1878,8 +1889,19 @@ a.user-menu__name.active {
     letter-spacing: 0.04em;
   }
 
+  /* On the link's corner, so it takes no width. */
+  .nav-link:has(.nav-badge) {
+    position: relative;
+  }
+
   .nav-badge {
-    margin-left: 3px;
+    position: absolute;
+    top: -9px;
+    right: -2px;
+    min-width: 15px;
+    height: 15px;
+    margin-left: 0;
+    padding: 0 4px;
   }
 
   .user-menu {

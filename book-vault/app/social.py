@@ -306,11 +306,7 @@ def list_follow_requests(
         .order_by(Follow.created_at, Follow.id)
     )
     return [
-        FollowRequestRead(
-            username=f.follower.username,
-            display_name=f.follower.display_name,
-            requested_at=f.created_at,
-        )
+        FollowRequestRead(**summary(db, viewer, f.follower).model_dump(), requested_at=f.created_at)
         for f in pending
     ]
 

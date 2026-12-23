@@ -63,6 +63,7 @@ src/
                       FollowButton, Avatar, TextField, ConfirmDialog, ErrorBanner, EmptyState,
                       Spinner, ErrorBoundary, VaultLogo
   hooks/              useResource (generic fetch: derived loading, keeps last data/error),
+                      usePolling (refresh every 10 s while the tab is visible),
                       useBooks, useBook, useTropes, useBookFilters (URL state)
   lib/                filters (URL <-> state <-> API), validation, authValidation, errors
                       (describeError, mapValidationIssues, mapIssuesToFields), bookForm, format

@@ -12,6 +12,8 @@ interface Props {
   status: FollowStatus;
   onChange: (status: FollowStatus) => void;
   size?: 'small' | 'normal';
+  /** They follow you: say "Follow back". */
+  back?: boolean;
 }
 
 /**
@@ -26,6 +28,7 @@ export function FollowButton({
   status,
   onChange,
   size = 'normal',
+  back = false,
 }: Props) {
   const toast = useToast();
   const [busy, setBusy] = useState(false);
@@ -67,7 +70,7 @@ export function FollowButton({
   if (status === 'none') {
     button = (
       <button type="button" className={`btn btn--primary${small}`} onClick={follow} disabled={busy}>
-        {busy ? 'Sending…' : isPublic ? 'Follow' : 'Request to follow'}
+        {busy ? 'Sending…' : `${isPublic ? 'Follow' : 'Request to follow'}${back ? ' back' : ''}`}
       </button>
     );
   } else if (status === 'requested') {

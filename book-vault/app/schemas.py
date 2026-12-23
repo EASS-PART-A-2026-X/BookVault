@@ -291,11 +291,10 @@ class FollowResult(BaseModel):
     follow_status: FollowStatus
 
 
-class FollowRequestRead(BaseModel):
-    """An incoming, unanswered follow request."""
+class FollowRequestRead(UserSummary):
+    """An incoming, unanswered follow request. `follow_status` says whether you follow
+    the person asking, so the UI can offer to follow them back."""
 
-    username: str
-    display_name: str
     requested_at: datetime
 
 
