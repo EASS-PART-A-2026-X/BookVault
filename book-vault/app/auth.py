@@ -45,6 +45,7 @@ from app.models import (
     OwnCover,
     PasswordReset,
     User,
+    UserPicture,
     book_tropes,
 )
 from app.schemas import (
@@ -497,6 +498,7 @@ def delete_account(
     db.execute(
         delete(Follow).where(or_(Follow.follower_id == user.id, Follow.followee_id == user.id))
     )
+    db.execute(delete(UserPicture).where(UserPicture.user_id == user.id))
     db.execute(delete(PasswordReset).where(PasswordReset.user_id == user.id))
     db.execute(delete(EmailConfirmation).where(EmailConfirmation.user_id == user.id))
     _end_sessions(db, user)

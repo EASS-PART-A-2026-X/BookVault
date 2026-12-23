@@ -154,6 +154,8 @@ export interface User {
   email: string | null;
   /** They opened the link we emailed to that address. */
   email_verified: boolean;
+  /** API path of the profile picture (use pictureSrc), or null for initials. */
+  avatar_url: string | null;
   created_at: string;
 }
 
@@ -190,6 +192,7 @@ export interface UserSummary {
   username: string;
   display_name: string;
   is_public: boolean;
+  avatar_url: string | null;
   follow_status: FollowStatus;
 }
 

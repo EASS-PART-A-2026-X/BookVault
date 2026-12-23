@@ -17,6 +17,7 @@ const GAL: User = {
   is_public: false,
   email: 'gal@example.com',
   email_verified: true,
+  avatar_url: null,
   created_at: '2026-11-24T10:00:00',
 };
 

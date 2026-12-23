@@ -31,7 +31,9 @@ app/
   cover_key.py  which books share a cover (normalised title + author)
   covers.py     background thread that finds covers (Wikipedia, then Open Library) in the
                 title's language and stores them; GET /covers/{token}. A reader's own
-                picture (OwnCover) goes first and follows can_view_books. COVER_LOOKUP=false: off.
+                picture (OwnCover) goes first and follows can_view_books.
+  avatars.py    profile pictures (UserPicture): PUT/DELETE /users/me/picture and
+                GET /avatars/{token}, visible to everyone logged in, like names COVER_LOOKUP=false: off.
                 Wikipedia only with COVER_CONTACT (their rule: never call it anonymously)
   login_limit.py  LoginLimiter: 5 wrong passwords per username + address, then a 5 minute
                 wait (429); in memory; get_login_limiter() is a dependency for tests
@@ -52,6 +54,7 @@ tests/
                 `make_client("alice")` = another logged-in user, `anon_client` = logged out
   test_auth.py  accounts, sessions, ownership, migrations
   test_password_reset.py  emails on accounts, reset by email, change password / email
+  test_avatars.py profile pictures
   test_covers.py  cover matching and storing, against fake sites (never the real ones)
   test_account.py  email confirmation, account deletion (checks every table), statistics
   test_login_limit.py  the wrong-password limit, with a fake clock

@@ -3,6 +3,7 @@ import { NavLink, Outlet, Route, Routes, useLocation, useNavigate } from 'react-
 import { AuthProvider } from './auth/AuthProvider';
 import { useAuth } from './auth/context';
 import { PublicOnly, RequireAuth } from './auth/guards';
+import { Avatar } from './components/Avatar';
 import { ErrorBoundary } from './components/ErrorBoundary';
 import { VaultLogo } from './components/VaultLogo';
 import { describeError } from './lib/errors';
@@ -49,10 +50,11 @@ function UserMenu() {
     <div className="user-menu">
       <NavLink
         to={`/u/${user.username}`}
-        className="user-menu__name"
+        className="user-menu__profile"
         title={`Your profile (@${user.username})`}
       >
-        {user.display_name}
+        <Avatar person={user} size="sm" />
+        <span className="user-menu__name">{user.display_name}</span>
       </NavLink>
       <button
         type="button"

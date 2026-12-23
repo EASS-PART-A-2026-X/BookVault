@@ -13,6 +13,8 @@ export default async function mockApiModule() {
     deleteBook: vi.fn(),
     uploadCover: vi.fn(),
     removeCover: vi.fn(),
+    uploadPicture: vi.fn(),
+    removePicture: vi.fn(),
     // Pages load trope suggestions; default to none so tests needn't care.
     listTropes: vi.fn(async () => []),
     listSeries: vi.fn(async () => []),
@@ -25,6 +27,7 @@ export default async function mockApiModule() {
       is_public: false,
       email: 'reader@example.com',
       email_verified: true,
+      avatar_url: null,
       created_at: '2026-11-24T10:00:00',
     })),
     login: vi.fn(),

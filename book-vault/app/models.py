@@ -48,6 +48,27 @@ class User(Base):
     email_verified: Mapped[bool] = mapped_column(default=False)
     created_at: Mapped[datetime] = mapped_column(default=utcnow)
 
+    picture: Mapped["UserPicture | None"] = relationship(
+        cascade="all, delete-orphan", lazy="selectin"
+    )
+
+    @property
+    def avatar_url(self) -> str | None:
+        return f"/avatars/{self.picture.token}" if self.picture else None
+
+
+class UserPicture(Base):
+    """A profile picture the user uploaded. No row: their initials are shown."""
+
+    __tablename__ = "user_pictures"
+
+    user_id: Mapped[int] = mapped_column(
+        ForeignKey("users.id", ondelete="CASCADE"), primary_key=True
+    )
+    token: Mapped[str] = mapped_column(String(32), unique=True, index=True)
+    image: Mapped[bytes] = mapped_column(LargeBinary, deferred=True)
+    media_type: Mapped[str] = mapped_column(String(20))
+
 
 class AuthSession(Base):
     """A login. Only a SHA-256 hash of the cookie token is stored, so a leaked

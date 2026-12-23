@@ -455,9 +455,14 @@ def get_cover(
             cover = own
     if cover is None or cover.image is None:
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail=COVER_NOT_FOUND)
+    return image_response(cover.image, cover.media_type)
+
+
+def image_response(image: bytes, media_type: str | None) -> Response:
+    """A stored picture. Its address changes with it, so browsers may keep it."""
     return Response(
-        cover.image,
-        media_type=cover.media_type,
+        image,
+        media_type=media_type,
         headers={
             "Cache-Control": "private, max-age=2592000, immutable",
             "X-Content-Type-Options": "nosniff",

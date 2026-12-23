@@ -21,6 +21,8 @@ export const mocked = {
   deleteBook: vi.mocked(api.deleteBook),
   uploadCover: vi.mocked(api.uploadCover),
   removeCover: vi.mocked(api.removeCover),
+  uploadPicture: vi.mocked(api.uploadPicture),
+  removePicture: vi.mocked(api.removePicture),
   listTropes: vi.mocked(api.listTropes),
   listSeries: vi.mocked(api.listSeries),
   getMe: vi.mocked(api.getMe),
@@ -63,6 +65,7 @@ export const READER = {
   is_public: false,
   email: 'reader@example.com' as string | null,
   email_verified: true,
+  avatar_url: null as string | null,
   created_at: '2026-11-24T10:00:00',
 };
 

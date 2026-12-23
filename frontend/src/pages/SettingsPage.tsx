@@ -5,14 +5,19 @@ import {
   ValidationError,
   changeEmail,
   changePassword,
+  removePicture,
   updateProfile,
+  uploadPicture,
 } from '../api/books';
 import { useAuth } from '../auth/context';
+import { Avatar } from '../components/Avatar';
 import { ConfirmEmailNotice } from '../components/ConfirmEmailNotice';
 import { DeleteAccountSection } from '../components/DeleteAccountSection';
+import { PictureButtons } from '../components/PictureButtons';
 import { TextField } from '../components/TextField';
 import { validateEmail, validateNewPassword } from '../lib/authValidation';
 import { describeError, mapIssuesToFields } from '../lib/errors';
+import { toAvatarImage } from '../lib/image';
 import { useToast } from '../toast/context';
 import {
   BIO_MAX_LENGTH,
@@ -92,6 +97,24 @@ export function SettingsPage() {
         Signed in as <strong>@{user.username}</strong> ·{' '}
         <Link to={`/u/${user.username}`}>View your profile</Link>
       </p>
+      <section className="card picture-editor" aria-label="Your picture">
+        <Avatar person={user} size="lg" />
+        <div className="picture-editor__side">
+          <div className="picture-editor__buttons">
+            <PictureButtons
+              label="Profile picture"
+              pickLabel={user.avatar_url ? 'Change picture' : 'Add picture'}
+              prepare={toAvatarImage}
+              upload={async (image) => setUser(await uploadPicture(image))}
+              savedMessage="Profile picture saved."
+              remove={user.avatar_url ? async () => setUser(await removePicture()) : undefined}
+            />
+          </div>
+          <p className="muted small">
+            Everyone with an account can see it, even when your profile is private.
+          </p>
+        </div>
+      </section>
       <div className="card">
         <form
           className="book-form"

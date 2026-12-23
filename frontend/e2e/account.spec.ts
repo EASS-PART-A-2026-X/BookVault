@@ -44,6 +44,56 @@ test('statistics count your books', async ({ page }) => {
   ).toBeLessThanOrEqual(0);
 });
 
+test('profile picture: upload, others see it, remove', async ({ page, browser }) => {
+  await signUp(page, 'smiling');
+  await page.goto('/settings');
+  // A wide photo: blue at the sides, red in the middle.
+  const png = await page.evaluate(() => {
+    const canvas = Object.assign(document.createElement('canvas'), { width: 3000, height: 1500 });
+    const context = canvas.getContext('2d')!;
+    context.fillStyle = 'blue';
+    context.fillRect(0, 0, 3000, 1500);
+    context.fillStyle = 'red';
+    context.fillRect(750, 0, 1500, 1500);
+    return canvas.toDataURL('image/png').split(',')[1]!;
+  });
+  await page.getByLabel('Profile picture').setInputFiles({
+    name: 'me.png',
+    mimeType: 'image/png',
+    buffer: Buffer.from(png, 'base64'),
+  });
+  await expect(page.getByText('Profile picture saved.')).toBeVisible();
+  await expect(page.getByRole('banner').locator('img.avatar')).toBeVisible();
+  for (const width of [320, 360, 390, 430, 480, 600, 700, 800, 1280]) {
+    await page.setViewportSize({ width, height: 720 });
+    const extra = () =>
+      page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth);
+    expect(await extra(), `sideways scroll at ${width}px`).toBeLessThanOrEqual(0);
+  }
+
+  // Someone who doesn't follow this private profile still sees the picture.
+  const other = await (await browser.newContext()).newPage();
+  await signUp(other, 'onlooker');
+  await other.goto('/people?q=smiling');
+  const seen = other.getByRole('list', { name: 'People' }).locator('img.avatar');
+  await expect
+    .poll(() =>
+      seen.evaluate((img: HTMLImageElement) => {
+        const canvas = Object.assign(document.createElement('canvas'), { width: 320, height: 320 });
+        const context = canvas.getContext('2d')!;
+        context.drawImage(img, 0, 0);
+        const [red = 0, , blue = 255] = context.getImageData(8, 160, 1, 1).data;
+        return [img.naturalWidth, img.naturalHeight, red > 200 && blue < 60];
+      }),
+    )
+    .toEqual([320, 320, true]); // the middle square, shrunk
+  await other.context().close();
+
+  await page.getByRole('button', { name: 'Remove my picture' }).click();
+  await expect(page.getByRole('button', { name: 'Add picture' })).toBeVisible();
+  await expect(page.locator('img.avatar')).toHaveCount(0);
+});
+
 test('delete my account: password, are you sure, gone', async ({ page }) => {
   await signUp(page, 'leaving');
   await page.goto('/settings');

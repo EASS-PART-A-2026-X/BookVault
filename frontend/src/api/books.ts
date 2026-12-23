@@ -145,6 +145,10 @@ function jsonInit(method: string, data: unknown, signal?: AbortSignal): RequestI
   };
 }
 
+function imageInit(image: Blob): RequestInit {
+  return { method: 'PUT', headers: { 'Content-Type': image.type }, body: image };
+}
+
 /** Build the GET /books query string; undefined filters are left out. */
 export function toQueryString(filters: BookFilters = {}): string {
   const params = new URLSearchParams();
@@ -169,23 +173,29 @@ export function findDuplicates(title: string, author: string): Promise<Book[]> {
   return request<Book[]>(`/books/duplicates?${new URLSearchParams({ title, author })}`);
 }
 
-/** Address for <img> of a book's cover_url. */
-export function coverSrc(coverUrl: string): string {
-  return `${API_URL}${coverUrl}`;
+/** Address for <img> of a cover_url or avatar_url. */
+export function pictureSrc(url: string): string {
+  return `${API_URL}${url}`;
 }
 
 /** Use this picture (see toCoverImage) as the book's cover. */
 export function uploadCover(id: number, image: Blob): Promise<Book> {
-  return request<Book>(`/books/${id}/cover`, {
-    method: 'PUT',
-    headers: { 'Content-Type': image.type },
-    body: image,
-  });
+  return request<Book>(`/books/${id}/cover`, imageInit(image));
 }
 
 /** Back to the cover the server found, if any. */
 export function removeCover(id: number): Promise<Book> {
   return request<Book>(`/books/${id}/cover`, { method: 'DELETE' });
+}
+
+/** Use this picture (see toAvatarImage) as your profile picture. */
+export function uploadPicture(image: Blob): Promise<User> {
+  return request<User>('/users/me/picture', imageInit(image));
+}
+
+/** Back to your initials. */
+export function removePicture(): Promise<User> {
+  return request<User>('/users/me/picture', { method: 'DELETE' });
 }
 
 /** Your own books in numbers. */

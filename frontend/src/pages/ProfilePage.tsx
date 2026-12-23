@@ -75,7 +75,7 @@ function ProfileView({
   return (
     <article className="profile" aria-labelledby="profile-name">
       <header className="profile__header card">
-        <Avatar name={profile.display_name} username={profile.username} size="lg" />
+        <Avatar person={profile} size="lg" />
         <div className="profile__info">
           <h1 id="profile-name" className="profile__name">
             {profile.display_name}
@@ -266,7 +266,7 @@ function PeopleTab({
       {people.data.map((person) => (
         <li key={person.username} className="person card">
           <Link to={`/u/${person.username}`} className="person__link">
-            <Avatar name={person.display_name} username={person.username} />
+            <Avatar person={person} />
             <span className="person__names">
               <span className="person__name">{person.display_name}</span>
               <span className="person__handle">@{person.username}</span>

@@ -72,7 +72,7 @@ export function PeoplePage() {
           {data.map((person) => (
             <li key={person.username} className="person card">
               <Link to={`/u/${person.username}`} className="person__link">
-                <Avatar name={person.display_name} username={person.username} />
+                <Avatar person={person} />
                 <span className="person__names">
                   <span className="person__name">{person.display_name}</span>
                   <span className="person__handle">

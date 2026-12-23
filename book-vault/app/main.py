@@ -16,6 +16,7 @@ from sqlalchemy.orm import Session
 from app.ai import router as ai_router
 from app.auth import UNAUTHORIZED_RESPONSE, current_user
 from app.auth import router as auth_router
+from app.avatars import router as avatars_router
 from app.covers import background_lookup, set_own_cover, uploaded_image
 from app.covers import router as covers_router
 from app.covers import wake as wake_cover_lookup
@@ -92,6 +93,7 @@ app.add_middleware(
 )
 
 app.include_router(covers_router)
+app.include_router(avatars_router)
 app.include_router(auth_router)
 app.include_router(social_router)
 app.include_router(ai_router)

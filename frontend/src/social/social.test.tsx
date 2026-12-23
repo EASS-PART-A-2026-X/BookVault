@@ -14,12 +14,14 @@ const ALICE: UserSummary = {
   username: 'alice',
   display_name: 'Alice Austen',
   is_public: false,
+  avatar_url: null,
   follow_status: 'none',
 };
 const BOB: UserSummary = {
   username: 'bob',
   display_name: 'Bob',
   is_public: true,
+  avatar_url: null,
   follow_status: 'none',
 };
 
@@ -85,7 +87,13 @@ describe('people search', () => {
 
   it('marks yourself instead of offering a follow button', async () => {
     mocked.searchUsers.mockResolvedValue([
-      { username: 'reader', display_name: 'Reader', is_public: false, follow_status: 'self' },
+      {
+        username: 'reader',
+        display_name: 'Reader',
+        is_public: false,
+        avatar_url: null,
+        follow_status: 'self',
+      },
     ]);
     await renderApp('/people?q=reader');
     const list = await screen.findByRole('list', { name: 'People' });

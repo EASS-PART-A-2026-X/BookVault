@@ -52,6 +52,9 @@ with **uv**, tested with **pytest**, and shipped as a **Docker** image.
 | `GET`    | `/covers/{token}`  | A cover picture (its address is the book's `cover_url`) | `200` | `401`, `404` |
 | `PUT`    | `/books/{book_id}/cover` | Use your own picture (raw image body, max 1 MB) | `200` | `401`, `404`, `413`, `415` |
 | `DELETE` | `/books/{book_id}/cover` | Remove your own picture | `200` | `401`, `404` |
+| `PUT`    | `/users/me/picture` | Set your profile picture (raw image body, max 1 MB) | `200` | `401`, `413`, `415` |
+| `DELETE` | `/users/me/picture` | Remove your profile picture | `200` | `401` |
+| `GET`    | `/avatars/{token}` | A profile picture (its address is the user's `avatar_url`) | `200` | `401`, `404` |
 | `GET`    | `/books/stats`     | Your books in numbers: read, average rating, by genre, by rating | `200` | `401` |
 | `GET`    | `/books/{book_id}` | Get one book                      | `200`   | `404`      |
 | `PUT`    | `/books/{book_id}` | Partially update a book           | `200`   | `404`, `422` |
@@ -303,7 +306,7 @@ stage, and the runtime stage is `python:3.11-slim` running as a non-root user.
 It includes:
 
 - a lint and test run (all tests passing)
-- the test coverage report (100%)
+- the test coverage report (99%)
 - a live curl session, including a server restart
 - Swagger UI screenshots of real requests
 - a Docker run that shows the data survives container restarts

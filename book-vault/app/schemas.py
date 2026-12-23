@@ -236,6 +236,7 @@ class UserRead(BaseModel):
     # Only ever returned to its owner. None for accounts made before emails existed.
     email: str | None
     email_verified: bool
+    avatar_url: str | None  # their profile picture
     created_at: datetime
 
 
@@ -315,6 +316,7 @@ class UserSummary(BaseModel):
     username: str
     display_name: str
     is_public: bool
+    avatar_url: str | None
     follow_status: FollowStatus
 
 

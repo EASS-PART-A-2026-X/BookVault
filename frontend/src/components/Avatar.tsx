@@ -1,13 +1,28 @@
-/** Initials in a steel ring; the colour is stable per username. */
-export function Avatar({
-  name,
-  username,
-  size = 'md',
-}: {
-  name: string;
-  username: string;
+import { useState } from 'react';
+import { pictureSrc } from '../api/books';
+
+interface Props {
+  person: { username: string; display_name: string; avatar_url: string | null };
   size?: 'sm' | 'md' | 'lg';
-}) {
+}
+
+/**
+ * The profile picture, or initials in a steel ring (the colour is stable per username).
+ * Decorative: the name is always next to it.
+ */
+export function Avatar({ person, size = 'md' }: Props) {
+  const { username, display_name: name, avatar_url: url } = person;
+  const [brokenUrl, setBrokenUrl] = useState<string | null>(null);
+  if (url && url !== brokenUrl) {
+    return (
+      <img
+        className={`avatar avatar--${size}`}
+        src={pictureSrc(url)}
+        alt=""
+        onError={() => setBrokenUrl(url)}
+      />
+    );
+  }
   const initials =
     name
       .split(/\s+/)

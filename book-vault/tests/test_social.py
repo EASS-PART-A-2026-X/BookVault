@@ -90,6 +90,7 @@ def test_private_profile_shows_name_bio_counts_but_not_books(make_client: MakeCl
         "username": "alice",
         "display_name": "Alice A.",
         "bio": "Regency romance",
+        "avatar_url": None,
         "is_public": False,
         "follow_status": "none",
         "book_count": 1,

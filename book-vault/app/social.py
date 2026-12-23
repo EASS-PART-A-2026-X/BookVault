@@ -2,7 +2,7 @@
 
 Visibility rule (the only place it is decided: `can_view_books`): you can see someone's
 books and reviews if it's you, if their profile is public, or if you follow them and
-they accepted. Everyone logged in can see a profile's name, bio and counts.
+they accepted. Everyone logged in can see a profile's name, picture, bio and counts.
 
 Following a public profile takes effect at once. Following a private one creates a
 pending request the other person accepts or declines. Making a profile public accepts
@@ -85,6 +85,7 @@ def summary(db: Session, viewer: User, user: User) -> UserSummary:
         username=user.username,
         display_name=user.display_name,
         is_public=user.is_public,
+        avatar_url=user.avatar_url,
         follow_status=follow_status(db, viewer, user),
     )
 

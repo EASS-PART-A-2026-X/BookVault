@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { coverSrc } from '../api/books';
+import { pictureSrc } from '../api/books';
 import type { Book } from '../types';
 
 /**
@@ -20,7 +20,7 @@ export function BookCover({ book, large = false }: { book: Book; large?: boolean
   return (
     <img
       className={className}
-      src={coverSrc(url)}
+      src={pictureSrc(url)}
       alt=""
       loading="lazy"
       onError={() => setBrokenUrl(url)}
