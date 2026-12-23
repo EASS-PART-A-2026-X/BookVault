@@ -61,8 +61,9 @@ test('forgot password: email link, new password, old one stops working', async (
   });
 
   await test.step('7. an unknown email gets the same answer', async () => {
-    await page.goto('/login');
-    if (await page.getByRole('button', { name: 'Log out' }).isVisible()) await logOut(page);
+    // Still logged in from step 5, and /forgot-password is only for logged-out readers.
+    await page.goto('/');
+    await logOut(page);
     await page.goto('/forgot-password');
     await page.getByLabel('Email').fill('nobody@example.com');
     await page.getByRole('button', { name: 'Send reset link' }).click();
