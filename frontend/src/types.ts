@@ -66,7 +66,16 @@ export interface BookFilters {
   is_read?: boolean;
   min_rating?: number;
   trope?: string;
+  /** Words to find in the title or author. */
+  q?: string;
+  /** Left out = "oldest" (first added first). */
+  sort?: BookSort;
 }
+
+/** GET /books?sort= values (BookSort in the backend). */
+export const BOOK_SORTS = ['oldest', 'newest', 'title', 'rating'] as const;
+export type BookSort = (typeof BOOK_SORTS)[number];
+export const SEARCH_MAX_LENGTH = 100;
 
 /** GET /tropes entry. */
 export interface TropeCount {

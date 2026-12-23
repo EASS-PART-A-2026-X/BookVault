@@ -14,6 +14,8 @@ describe('parseFilters', () => {
       read: 'unread',
       minRating: 3,
       trope: '',
+      q: '',
+      sort: 'oldest',
     });
   });
 
@@ -24,6 +26,8 @@ describe('parseFilters', () => {
     'min_rating=6',
     'min_rating=4.5',
     'min_rating=abc',
+    'sort=price',
+    'q=%20%20',
   ])('ignores invalid %s', (query) => {
     expect(parseFilters(new URLSearchParams(query))).toEqual(EMPTY_FILTERS);
   });
@@ -49,17 +53,26 @@ describe('trope filter', () => {
 
 describe('filtersToParams / toApiFilters', () => {
   it('round-trips through the URL and leaves out defaults', () => {
-    const state = { genre: 'Mystery', read: 'read', minRating: 5, trope: 'locked room' } as const;
+    const state = {
+      genre: 'Mystery',
+      read: 'read',
+      minRating: 5,
+      trope: 'locked room',
+      q: 'agatha',
+      sort: 'title',
+    } as const;
     expect(filtersToParams(state).toString()).toBe(
-      'genre=Mystery&status=read&min_rating=5&trope=locked+room',
+      'genre=Mystery&status=read&min_rating=5&trope=locked+room&q=agatha&sort=title',
     );
     expect(parseFilters(filtersToParams(state))).toEqual(state);
     expect(filtersToParams(EMPTY_FILTERS).toString()).toBe('');
   });
 
   it('maps to API query params', () => {
-    expect(toApiFilters({ genre: '', read: 'unread', minRating: null, trope: '' })).toEqual({
+    expect(toApiFilters({ ...EMPTY_FILTERS, read: 'unread', q: 'emma', sort: 'rating' })).toEqual({
       is_read: false,
+      q: 'emma',
+      sort: 'rating',
     });
     expect(toApiFilters(EMPTY_FILTERS)).toEqual({});
   });
@@ -67,5 +80,7 @@ describe('filtersToParams / toApiFilters', () => {
   it('knows when filters are active', () => {
     expect(hasActiveFilters(EMPTY_FILTERS)).toBe(false);
     expect(hasActiveFilters({ ...EMPTY_FILTERS, minRating: 2 })).toBe(true);
+    expect(hasActiveFilters({ ...EMPTY_FILTERS, q: 'emma' })).toBe(true);
+    expect(hasActiveFilters({ ...EMPTY_FILTERS, sort: 'title' })).toBe(false); // hides nothing
   });
 });

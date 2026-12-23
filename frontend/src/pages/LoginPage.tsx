@@ -49,7 +49,9 @@ export function LoginPage() {
       setFormError(
         error instanceof ApiError && error.status === 401
           ? 'That username and password don’t match an account.'
-          : `${describeError(error).title}. ${describeError(error).message}`,
+          : error instanceof ApiError && error.status === 429
+            ? error.message // too many wrong passwords: says how long to wait
+            : `${describeError(error).title}. ${describeError(error).message}`,
       );
       setValues((prev) => ({ ...prev, password: '' }));
     } finally {

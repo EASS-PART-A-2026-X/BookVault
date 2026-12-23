@@ -261,6 +261,22 @@ describe('new requests appear without a page refresh', () => {
     expect(await screen.findByRole('button', { name: 'Accept Alice Austen' })).toBeInTheDocument();
   });
 
+  it('opens a private profile by itself when they accept your request', async () => {
+    mocked.getProfile.mockResolvedValue(profile({ follow_status: 'requested' }));
+    mocked.getUserBooks.mockResolvedValue([makeBook({ title: 'Emma' })]);
+    await renderApp('/u/alice');
+    expect(await screen.findByText(/Your request is waiting/)).toBeInTheDocument();
+    mocked.getProfile.mockResolvedValue(
+      profile({ follow_status: 'following', can_view_books: true }),
+    );
+    await pass(POLL_MS);
+    expect(await screen.findByRole('heading', { name: 'Emma' })).toBeInTheDocument();
+
+    mocked.getProfile.mockClear();
+    await pass(POLL_MS * 2);
+    expect(mocked.getProfile).not.toHaveBeenCalled(); // nothing left to wait for
+  });
+
   it('asks nothing while the tab is hidden, and at once when you come back', async () => {
     await renderApp('/people');
     visibility = 'hidden';

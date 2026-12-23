@@ -73,7 +73,7 @@ export function BookListPage() {
             </button>
           }
         >
-          Try a different genre, status, minimum rating or trope.
+          Try a different search, genre, status, minimum rating or trope.
         </EmptyState>
       )}
 

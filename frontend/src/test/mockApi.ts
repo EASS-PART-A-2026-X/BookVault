@@ -16,6 +16,7 @@ export const mocked = {
   listBooks: vi.mocked(api.listBooks),
   getBook: vi.mocked(api.getBook),
   createBook: vi.mocked(api.createBook),
+  findDuplicates: vi.mocked(api.findDuplicates),
   updateBook: vi.mocked(api.updateBook),
   deleteBook: vi.mocked(api.deleteBook),
   listTropes: vi.mocked(api.listTropes),
@@ -65,6 +66,7 @@ export function resetApiMocks() {
   vi.resetAllMocks();
   mocked.getMe.mockResolvedValue(READER);
   mocked.listTropes.mockResolvedValue([]);
+  mocked.findDuplicates.mockResolvedValue([]);
   mocked.logout.mockResolvedValue(undefined);
   mocked.listFollowRequests.mockResolvedValue([]);
   mocked.setUnauthorizedHandler.mockImplementation(actualSetUnauthorizedHandler);

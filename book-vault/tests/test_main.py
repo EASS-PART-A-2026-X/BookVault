@@ -2,7 +2,7 @@
 
 import importlib
 import os
-from collections.abc import Generator
+from collections.abc import Callable, Generator
 from pathlib import Path
 from typing import Any
 
@@ -171,6 +171,61 @@ def test_filter_by_min_rating_excludes_unrated(library: TestClient) -> None:
     assert "Neuromancer" not in rated
     assert "Gone Girl" not in rated
     assert len(rated) == 4
+
+
+def test_search_title_and_author(client: TestClient) -> None:
+    create_book(client, title="The Hobbit", author="J.R.R. Tolkien", genre="Fantasy")
+    create_book(client, title="Emma", author="Jane Austen", genre="Romance")
+    create_book(client, title="100% Wolf_", author="Jayne Lyons", genre="Fantasy")
+
+    def found(q: str, **extra: Any) -> list[str]:
+        return titles(client.get("/books", params={"q": q, **extra}))
+
+    assert found("hobb") == ["The Hobbit"]
+    assert found("AUSTEN") == ["Emma"]
+    assert found("tolkien hobbit") == ["The Hobbit"]  # every word, in either field
+    assert found("tolkien emma") == []
+    assert found("%") == found("_") == ["100% Wolf_"]  # not wildcards
+    assert found("ja", genre="Romance") == ["Emma"]
+    assert len(found("  ")) == 3
+    assert client.get("/books", params={"q": "x" * 101}).status_code == 422
+
+
+@pytest.mark.parametrize(
+    ("sort", "expected"),
+    [
+        ("oldest", ["dune", "Emma", "Beloved", "Carrie"]),
+        ("newest", ["Carrie", "Beloved", "Emma", "dune"]),
+        ("title", ["Beloved", "Carrie", "dune", "Emma"]),
+        ("rating", ["Carrie", "Emma", "dune", "Beloved"]),  # unrated last, ties A-Z
+    ],
+)
+def test_sort(client: TestClient, sort: str, expected: list[str]) -> None:
+    for title, rating in [("dune", 3), ("Emma", 4), ("Beloved", None), ("Carrie", 4)]:
+        create_book(client, title=title, rating=rating)
+    assert titles(client.get("/books", params={"sort": sort})) == expected
+
+
+def test_unknown_sort_rejected(client: TestClient) -> None:
+    assert client.get("/books", params={"sort": "price"}).status_code == 422
+
+
+def test_find_duplicates(make_client: Callable[..., TestClient]) -> None:
+    gal, mira = make_client("gal"), make_client("mira")
+    create_book(gal, title="The  Hobbit", author="J.R.R. Tolkien")
+    create_book(gal, title="The Hobbit", author="Someone Else")
+
+    def duplicates(client: TestClient, title: str, author: str) -> list[str]:
+        params = {"title": title, "author": author}
+        return [b["author"] for b in client.get("/books/duplicates", params=params).json()]
+
+    assert duplicates(gal, " the hobbit ", "j.r.r.  TOLKIEN") == ["J.R.R. Tolkien"]
+    assert duplicates(gal, "The Hobbit 2", "J.R.R. Tolkien") == []
+    assert duplicates(mira, "The Hobbit", "J.R.R. Tolkien") == []  # other people's books
+    assert gal.get("/books/duplicates", params={"title": "x"}).status_code == 422
+    # It's only a question: adding the same book again is still allowed.
+    create_book(gal, title="The Hobbit", author="J.R.R. Tolkien")
+    assert len(duplicates(gal, "The Hobbit", "J.R.R. Tolkien")) == 2
 
 
 def test_filters_combined(library: TestClient) -> None:

@@ -1,5 +1,6 @@
 import { screen, waitFor, within } from '@testing-library/react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { NetworkError } from '../api/books';
 import { makeBook } from '../test/fixtures';
 import { mocked, resetApiMocks } from '../test/mockApi';
 import { renderApp } from '../test/render';
@@ -63,6 +64,87 @@ describe('book list', () => {
     );
     await waitFor(() => expect(listBooks.mock.calls.at(-1)?.[0]).toEqual({}));
     expect(screen.getByTestId('location')).toHaveTextContent(/^\/$/);
+  });
+});
+
+describe('search and sort', () => {
+  it('searches as you type, keeping spaces and the other filters', async () => {
+    listBooks.mockResolvedValue([]);
+    const { user } = await renderApp('/?genre=Fantasy');
+    const box = screen.getByLabelText('Search');
+    await user.type(box, 'the ');
+    await waitFor(() =>
+      expect(listBooks.mock.calls.at(-1)?.[0]).toEqual({ genre: 'Fantasy', q: 'the' }),
+    );
+    expect(box).toHaveValue('the '); // the space survives the update
+    await user.type(box, 'hobbit');
+    await waitFor(() =>
+      expect(screen.getByTestId('location')).toHaveTextContent('/?genre=Fantasy&q=the+hobbit'),
+    );
+
+    await user.click(
+      within(screen.getByRole('search')).getByRole('button', { name: 'Clear filters' }),
+    );
+    expect(box).toHaveValue('');
+    expect(screen.getByTestId('location')).toHaveTextContent(/^\/$/);
+  });
+
+  it('sorts, and clearing the filters keeps the order', async () => {
+    listBooks.mockResolvedValue([]);
+    const { user } = await renderApp('/?q=emma');
+    expect(screen.getByLabelText('Search')).toHaveValue('emma');
+    await user.selectOptions(screen.getByLabelText('Sort by'), 'Highest rated');
+    await waitFor(() =>
+      expect(listBooks.mock.calls.at(-1)?.[0]).toEqual({ q: 'emma', sort: 'rating' }),
+    );
+    await user.click(
+      within(screen.getByRole('search')).getByRole('button', { name: 'Clear filters' }),
+    );
+    await waitFor(() => expect(listBooks.mock.calls.at(-1)?.[0]).toEqual({ sort: 'rating' }));
+  });
+});
+
+describe('adding a book you already have', () => {
+  const dune = makeBook({ title: 'Dune', author: 'Frank Herbert', genre: 'Sci-Fi' });
+
+  async function addDuneAgain() {
+    listBooks.mockResolvedValue([dune]);
+    mocked.findDuplicates.mockResolvedValue([dune]);
+    const { user } = await renderApp('/books/new');
+    await user.type(screen.getByLabelText('Title'), 'dune');
+    await user.type(screen.getByLabelText('Author'), 'frank herbert');
+    await user.selectOptions(screen.getByLabelText('Genre'), 'Sci-Fi');
+    await user.click(screen.getByRole('button', { name: 'Add book' }));
+    const dialog = await screen.findByRole('alertdialog', { name: 'You already have this book' });
+    expect(mocked.findDuplicates).toHaveBeenCalledWith('dune', 'frank herbert');
+    expect(dialog).toHaveTextContent('“Dune” by Frank Herbert is already in your vault.');
+    expect(createBook).not.toHaveBeenCalled();
+    return { user, dialog };
+  }
+
+  it('asks first, and Cancel keeps what you typed', async () => {
+    const { user, dialog } = await addDuneAgain();
+    await user.click(within(dialog).getByRole('button', { name: 'Cancel' }));
+    expect(screen.queryByRole('alertdialog')).not.toBeInTheDocument();
+    expect(screen.getByLabelText('Title')).toHaveValue('dune');
+    expect(createBook).not.toHaveBeenCalled();
+  });
+
+  it('adds it anyway when you say so', async () => {
+    createBook.mockResolvedValue(dune);
+    const { user, dialog } = await addDuneAgain();
+    await user.click(within(dialog).getByRole('button', { name: 'Add anyway' }));
+    expect(await screen.findByText('Added “Dune” to your vault.')).toBeInTheDocument();
+    expect(createBook).toHaveBeenCalledTimes(1);
+  });
+
+  it('shows an error and keeps the form when adding it anyway fails', async () => {
+    createBook.mockRejectedValue(new NetworkError());
+    const { user, dialog } = await addDuneAgain();
+    await user.click(within(dialog).getByRole('button', { name: 'Add anyway' }));
+    expect(await screen.findByText(/isn't responding/)).toBeInTheDocument();
+    expect(screen.queryByRole('alertdialog')).not.toBeInTheDocument();
+    expect(screen.getByLabelText('Title')).toHaveValue('dune');
   });
 });
 

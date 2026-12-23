@@ -274,14 +274,17 @@ down), then removes it. **CI** runs all of the above on every push.
 |---|---|
 | **Book list** | Cards with title, author, genre, read status, star rating and trope chips; responsive down to phone width |
 | **Filters** | Genre, read/unread, minimum rating and trope — combined, and kept in the URL so they survive a refresh |
+| **Search & sort** | Find books by words in the title or author, and sort by date added, title or rating; kept in the URL like the filters |
+| **Duplicate warning** | Adding a title and author you already have asks first; "Add anyway" for a second copy |
 | **AI search** | **Ask** in plain English. The AI turns the question into the same filters (shown as chips), returns the matching books, and can open those filters in the list. Clear messages when the AI is off, slow or failing, or a search limit is reached (10 a minute, 100 a day per reader); the rest of the app keeps working. |
 | **Add / edit** | One form for both; tropes as tags with suggestions; quick "mark as read" and star rating on the detail page |
 | **Delete** | Confirmed in an in-app dialog |
 | **Loading & errors** | Spinners and disabled buttons while saving; empty vault vs. "no matches" states; inline validation that mirrors the API; server `422`s shown next to each field; "Book not found" page; "Can't reach the server" banner with Retry; success toasts; error boundaries |
 | **Accounts** | Sign up, log in, log out; every page needs a login and returns you where you were heading; each reader's books are private to them by default |
+| **Login protection** | After 5 wrong passwords for a username you wait 5 minutes (resetting the password by email unlocks it); every password field has a Show button |
 | **Password reset** | **Forgot your password?** emails a single-use link that expires in 30 minutes, without revealing whether an address has an account. Setting a new password logs out every device. In **Settings**, change your password (other devices are logged out) or your private email. |
 | **People & profiles** | Search readers by name; profiles show bio, counts and (when allowed) their books as review cards; followers / following lists |
-| **Following** | Public profile → follow instantly. Private → "Request to follow", which they accept or decline from **Requests** (badge in the header; new requests appear within about 10 seconds, no refresh). After accepting, you're offered to follow them back. Unfollow, cancel a request, or remove a follower at any time |
+| **Following** | Public profile → follow instantly. Private → "Request to follow", which they accept or decline from **Requests** (badge in the header; new requests appear within about 10 seconds, no refresh). When they accept, their open profile shows its books by itself. After accepting, you're offered to follow them back. Unfollow, cancel a request, or remove a follower at any time |
 | **Privacy** | In **Settings** choose Private (default, approve each follower) or Public; name, bio and counts are always visible to logged-in readers, books and reviews only as allowed |
 
 ## Repository layout

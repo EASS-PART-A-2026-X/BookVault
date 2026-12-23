@@ -137,6 +137,20 @@ test('add, find, filter, update, reject invalid input and delete a book', async 
     await expect(page.getByRole('link', { name: OTHER.title, exact: true })).toHaveCount(0);
     await snap(page, '4b-filtered-by-trope');
 
+    // Search by words from the title and the author, then sort.
+    await search.getByLabel('Trope').selectOption('');
+    await search.getByLabel('Search').fill('dune herbert');
+    await expect(page).toHaveURL(/[?&]q=dune\+herbert\b/);
+    await expect(page.getByText('1 book', { exact: true })).toBeVisible();
+    await expect(card(page, OTHER.title)).toBeVisible();
+    await search.getByLabel('Search').fill('');
+    const titles = page.getByRole('list', { name: 'Books' }).getByRole('heading');
+    await expect(titles).toHaveText([OTHER.title, BOOK.title]); // oldest first
+    await search.getByLabel('Sort by').selectOption('Newest added');
+    await expect(titles).toHaveText([BOOK.title, OTHER.title]);
+    await snap(page, '4c-sorted');
+    await search.getByLabel('Sort by').selectOption('Oldest added');
+
     // Back to the genre filter for the rest of the flow.
     await search.getByLabel('Trope').selectOption('');
     await search.getByLabel('Genre').selectOption(BOOK.genre);
@@ -208,6 +222,48 @@ test('add, find, filter, update, reject invalid input and delete a book', async 
     await expect(page.getByRole('heading', { name: 'Book not found' })).toBeVisible();
     await snap(page, '7c-not-found');
   });
+});
+
+test('warns before adding a book you already have', async ({ page }) => {
+  await signUp(page, 'twocopies');
+  expect((await page.request.post(`${API}/books`, { data: OTHER })).status()).toBe(201);
+  await page.goto('/books/new');
+  await page.getByLabel('Title').fill('  DUNE ');
+  await page.getByLabel('Author').fill('frank herbert');
+  await page.getByLabel('Genre').selectOption('Sci-Fi');
+  await page.getByRole('button', { name: 'Add book' }).click();
+
+  const dialog = page.getByRole('alertdialog', { name: 'You already have this book' });
+  await expect(dialog).toContainText('“Dune” by Frank Herbert');
+  await snap(page, 'duplicate-warning');
+  await dialog.getByRole('button', { name: 'Cancel' }).click();
+  expect(await (await page.request.get(`${API}/books`)).json()).toHaveLength(1);
+
+  await page.getByRole('button', { name: 'Add book' }).click();
+  await dialog.getByRole('button', { name: 'Add anyway' }).click();
+  await expect(page.getByText('2 books')).toBeVisible();
+});
+
+test('too many wrong passwords: wait, even with the right one', async ({ page }) => {
+  await signUp(page, 'guessed');
+  await logOut(page);
+  const password = page.getByLabel('Password');
+  await page.getByLabel('Username').fill('guessed');
+  await password.fill('wrong');
+  await page.getByRole('button', { name: 'Show Password' }).click();
+  await expect(password).toHaveAttribute('type', 'text');
+  for (let i = 0; i < 5; i++) {
+    await password.fill('wrong');
+    await page.getByRole('button', { name: 'Log in' }).click();
+    await expect(password).toHaveValue(''); // cleared after each answer
+    await expect(page.getByRole('alert')).toContainText('don’t match an account');
+  }
+  await password.fill(PASSWORD);
+  await page.getByRole('button', { name: 'Log in' }).click();
+  await expect(page.getByRole('alert')).toContainText(
+    'Too many wrong passwords. Try again in 5 minutes, or reset your password.',
+  );
+  await snap(page, 'login-locked');
 });
 
 test('each account only sees its own books', async ({ page }) => {

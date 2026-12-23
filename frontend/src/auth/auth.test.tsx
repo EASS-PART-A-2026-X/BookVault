@@ -112,6 +112,29 @@ describe('login', () => {
     expect(screen.getByLabelText('Password')).toHaveValue('');
     expect(screen.getByLabelText('Username')).toHaveValue('gal');
   });
+
+  it('says how long to wait after too many wrong passwords', async () => {
+    const message = 'Too many wrong passwords. Try again in 5 minutes, or reset your password.';
+    mocked.login.mockRejectedValue(new ApiError(429, message, message));
+    const { user } = await renderApp('/login');
+    await user.type(await screen.findByLabelText('Username'), 'gal');
+    await user.type(screen.getByLabelText('Password'), 'wrong-password');
+    await user.click(screen.getByRole('button', { name: 'Log in' }));
+    expect((await screen.findByRole('alert')).textContent).toBe(message);
+  });
+
+  it('can show and hide the password', async () => {
+    const { user } = await renderApp('/login');
+    const password = await screen.findByLabelText('Password');
+    await user.type(password, 'secret');
+    expect(password).toHaveAttribute('type', 'password');
+    await user.click(screen.getByRole('button', { name: 'Show Password' }));
+    expect(password).toHaveAttribute('type', 'text');
+    expect(password).toHaveFocus();
+    await user.click(screen.getByRole('button', { name: 'Hide Password' }));
+    expect(password).toHaveAttribute('type', 'password');
+    expect(mocked.login).not.toHaveBeenCalled(); // it doesn't submit the form
+  });
 });
 
 const COMPLETE = {

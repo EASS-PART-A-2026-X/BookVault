@@ -46,12 +46,13 @@ with **uv**, tested with **pytest**, and shipped as a **Docker** image.
 |----------|--------------------|-----------------------------------|---------|------------|
 | `POST`   | `/books`           | Create a book                     | `201`   | `422`      |
 | `GET`    | `/books`           | List books (optional filters)     | `200`   | `422`      |
+| `GET`    | `/books/duplicates?title=&author=` | Your books with this title and author | `200` | `422` |
 | `GET`    | `/books/{book_id}` | Get one book                      | `200`   | `404`      |
 | `PUT`    | `/books/{book_id}` | Partially update a book           | `200`   | `404`, `422` |
 | `DELETE` | `/books/{book_id}` | Delete a book                     | `204`   | `404`      |
 | `GET`    | `/tropes`          | Your tropes, with book counts     | `200`   |            |
 | `POST`   | `/auth/register`   | Create an account and log in      | `201`   | `409`, `422` |
-| `POST`   | `/auth/login`      | Log in (sets the session cookie)  | `200`   | `401`      |
+| `POST`   | `/auth/login`      | Log in (sets the session cookie)  | `200`   | `401`, `429` (too many wrong passwords) |
 | `POST`   | `/auth/logout`     | Log out (ends the session)        | `204`   |            |
 | `GET`    | `/auth/me`         | The logged-in account             | `200`   | `401`      |
 | `POST`   | `/auth/password`   | Change password (needs the current one; logs out other devices) | `204` | `400`, `401`, `422` |
@@ -128,6 +129,8 @@ curl "http://localhost:8000/books?is_read=false"
 curl "http://localhost:8000/books?min_rating=4"          # unrated books are excluded
 curl "http://localhost:8000/books?genre=Sci-Fi&is_read=true&min_rating=4"
 curl "http://localhost:8000/books?trope=enemies%20to%20lovers"   # case-insensitive
+curl "http://localhost:8000/books?q=hobbit%20tolkien"          # words in title or author
+curl "http://localhost:8000/books?sort=rating"                  # oldest (default), newest, title, rating
 ```
 
 **Tropes**

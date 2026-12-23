@@ -81,14 +81,15 @@ describe('ask your vault', () => {
     );
   });
 
-  it('offers no list link for an author search (not a list filter)', async () => {
+  it('opens an author search in the list too', async () => {
     askVault.mockResolvedValue(answer({ text: 'tolkien' }));
     const { user } = await renderApp('/ask');
     await user.type(screen.getByLabelText('Your question'), 'my Tolkien books');
     await user.click(screen.getByRole('button', { name: 'Ask' }));
 
     expect(await screen.findByText('“tolkien”')).toBeInTheDocument();
-    expect(screen.queryByRole('link', { name: /Open these filters/ })).not.toBeInTheDocument();
+    await user.click(screen.getByRole('link', { name: 'Open these filters in your list' }));
+    expect(screen.getByTestId('location')).toHaveTextContent('/?q=tolkien');
   });
 
   it('asks an example question with one click', async () => {

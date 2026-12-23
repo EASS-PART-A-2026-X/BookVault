@@ -1,5 +1,7 @@
-import { GENRES, MAX_RATING, MIN_RATING, isGenre, type TropeCount } from '../types';
+import { useCallback } from 'react';
+import { GENRES, MAX_RATING, MIN_RATING, isGenre, type BookSort, type TropeCount } from '../types';
 import type { FilterState, ReadFilter } from '../lib/filters';
+import { SearchBox } from './SearchBox';
 
 interface Props {
   value: FilterState;
@@ -12,7 +14,15 @@ interface Props {
 
 const RATINGS = Array.from({ length: MAX_RATING - MIN_RATING + 1 }, (_, i) => i + MIN_RATING);
 
+const SORT_LABELS: Record<BookSort, string> = {
+  oldest: 'Oldest added',
+  newest: 'Newest added',
+  title: 'Title A–Z',
+  rating: 'Highest rated',
+};
+
 export function Filters({ value, onChange, onClear, isFiltered, tropes }: Props) {
+  const setQuery = useCallback((q: string) => onChange({ q }), [onChange]);
   // Keep a trope from the URL selectable even if no book uses it (any more).
   const tropeOptions =
     value.trope && !tropes.some((t) => t.name === value.trope)
@@ -26,6 +36,8 @@ export function Filters({ value, onChange, onClear, isFiltered, tropes }: Props)
       aria-label="Filter books"
       onSubmit={(e) => e.preventDefault()}
     >
+      <SearchBox value={value.q} onChange={setQuery} />
+
       <div className="field">
         <label htmlFor="filter-genre">Genre</label>
         <select
@@ -82,6 +94,21 @@ export function Filters({ value, onChange, onClear, isFiltered, tropes }: Props)
           {tropeOptions.map((t) => (
             <option key={t.name} value={t.name}>
               {t.name} ({t.book_count})
+            </option>
+          ))}
+        </select>
+      </div>
+
+      <div className="field filters__sort">
+        <label htmlFor="filter-sort">Sort by</label>
+        <select
+          id="filter-sort"
+          value={value.sort}
+          onChange={(e) => onChange({ sort: e.target.value as BookSort })}
+        >
+          {Object.entries(SORT_LABELS).map(([sort, label]) => (
+            <option key={sort} value={sort}>
+              {label}
             </option>
           ))}
         </select>

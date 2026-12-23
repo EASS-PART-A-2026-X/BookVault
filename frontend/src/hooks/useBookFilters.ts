@@ -25,8 +25,8 @@ export function useBookFilters() {
   );
 
   const clearFilters = useCallback(() => {
-    setSearchParams(filtersToParams(EMPTY_FILTERS), { replace: true });
-  }, [setSearchParams]);
+    setSearchParams(filtersToParams({ ...EMPTY_FILTERS, sort: filters.sort }), { replace: true });
+  }, [filters.sort, setSearchParams]);
 
   return { filters, apiFilters, setFilters, clearFilters, isFiltered: hasActiveFilters(filters) };
 }

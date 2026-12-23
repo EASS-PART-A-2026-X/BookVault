@@ -14,8 +14,9 @@ from sqlalchemy import Engine, create_engine  # noqa: E402
 from sqlalchemy.orm import Session, sessionmaker  # noqa: E402
 from sqlalchemy.pool import StaticPool  # noqa: E402
 
-from app.auth import get_mailer  # noqa: E402
+from app.auth import get_login_limiter, get_mailer  # noqa: E402
 from app.database import Base, get_db  # noqa: E402
+from app.login_limit import LoginLimiter  # noqa: E402
 from app.mailer import MemoryMailer  # noqa: E402
 from app.main import app  # noqa: E402
 
@@ -53,6 +54,8 @@ def engine(outbox: MemoryMailer) -> Generator[Engine, None, None]:
 
     app.dependency_overrides[get_db] = override_get_db
     app.dependency_overrides[get_mailer] = lambda: outbox
+    limiter = LoginLimiter()
+    app.dependency_overrides[get_login_limiter] = lambda: limiter
     yield engine
     app.dependency_overrides.clear()
     engine.dispose()

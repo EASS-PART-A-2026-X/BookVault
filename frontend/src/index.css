@@ -590,10 +590,6 @@ input[type='checkbox'] {
     grid-template-columns: 1fr 1fr;
   }
 
-  .filters .field:first-child {
-    grid-column: 1 / -1;
-  }
-
   .filters__clear {
     grid-column: 1 / -1;
   }
@@ -1311,7 +1307,37 @@ input[type='checkbox'] {
 /* ============================================================== Tropes */
 
 .filters {
-  grid-template-columns: repeat(4, minmax(0, 1fr)) auto;
+  grid-template-columns: repeat(5, minmax(0, 1fr)) auto;
+}
+
+.filters__search {
+  grid-column: 1 / -1;
+}
+
+/* Password field with its Show/Hide button inside, on the right. */
+.password-input {
+  position: relative;
+}
+
+.password-input input:not([type='checkbox']):not([type='radio']) {
+  padding-right: 68px;
+}
+
+.password-input__toggle {
+  position: absolute;
+  inset: 0 0 0 auto;
+  width: 60px;
+  border: 0;
+  background: none;
+  color: var(--gold);
+  font: inherit;
+  font-size: 0.8rem;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.password-input__toggle:hover:not(:disabled) {
+  text-decoration: underline;
 }
 
 .chips {
@@ -1410,11 +1436,7 @@ a.chip--link:hover {
     grid-template-columns: 1fr 1fr;
   }
 
-  .filters .field:first-child,
-  .filters__clear {
-    grid-column: auto;
-  }
-
+  .filters__sort,
   .filters__clear {
     grid-column: 1 / -1;
   }

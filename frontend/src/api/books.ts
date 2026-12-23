@@ -151,12 +151,19 @@ export function toQueryString(filters: BookFilters = {}): string {
   if (filters.is_read !== undefined) params.set('is_read', String(filters.is_read));
   if (filters.min_rating !== undefined) params.set('min_rating', String(filters.min_rating));
   if (filters.trope) params.set('trope', filters.trope);
+  if (filters.q) params.set('q', filters.q);
+  if (filters.sort) params.set('sort', filters.sort);
   const query = params.toString();
   return query ? `?${query}` : '';
 }
 
 export function listBooks(filters: BookFilters = {}, signal?: AbortSignal): Promise<Book[]> {
   return request<Book[]>(`/books${toQueryString(filters)}`, { signal });
+}
+
+/** Books you already have with this title and author (ignoring case and extra spaces). */
+export function findDuplicates(title: string, author: string): Promise<Book[]> {
+  return request<Book[]>(`/books/duplicates?${new URLSearchParams({ title, author })}`);
 }
 
 /** Tropes used by at least one book, sorted by name. */

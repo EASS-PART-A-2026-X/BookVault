@@ -59,7 +59,7 @@ src/
                       RegisterPage, ForgotPasswordPage, ResetPasswordPage (emailed link),
                       PeoplePage, ProfilePage, RequestsPage, SettingsPage (profile, email, password),
                       AskPage (AI search via askVault -> /api/ai/search)
-  components/         BookForm, TropeInput, Filters, BookCard, ReviewCard, StarRating,
+  components/         BookForm, TropeInput, Filters, SearchBox, BookCard, ReviewCard, StarRating,
                       FollowButton, Avatar, TextField, ConfirmDialog, ErrorBanner, EmptyState,
                       Spinner, ErrorBoundary, VaultLogo
   hooks/              useResource (generic fetch: derived loading, keeps last data/error),
@@ -86,7 +86,7 @@ e2e/                  book-flow.spec.ts (7-step flow + account privacy), social.
   Pydantic schema. Server 422s are mapped per field with `mapValidationIssues()` and kept
   separate from client errors. Form buttons call `keepFocus` on mousedown (a blur error
   must not shift the button and swallow the click) — keep that on any new form button.
-- **List filters live in the URL** (`genre`, `status`, `min_rating`, `trope`) via
+- **List filters live in the URL** (`genre`, `status`, `min_rating`, `trope`, `q`, `sort`) via
   `useBookFilters`; parse defensively and normalise like the backend.
 - **Auth:** pages that need a user go under `<RequireAuth>` in `App.tsx`; login/register
   under `<PublicOnly>`. Read the user with `useAuth()`. Never store tokens in JS — the

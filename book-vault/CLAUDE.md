@@ -28,6 +28,8 @@ app/
   auth.py       accounts + sessions: Argon2 hashing, cookie sessions, current_user dependency,
                 /auth/register|login|logout|me, /auth/password, /auth/email,
                 /auth/password-reset (+ /confirm): emailed single-use links, hashed tokens
+  login_limit.py  LoginLimiter: 5 wrong passwords per username + address, then a 5 minute
+                wait (429); in memory; get_login_limiter() is a dependency for tests
   mailer.py     EMAIL_BACKEND console|file|smtp (stdlib smtplib), APP_BASE_URL; get_mailer()
                 is a dependency, tests swap in MemoryMailer (the `outbox` fixture)
   social.py     PATCH /users/me, user search, profiles, others' books, follow / follow requests
@@ -45,6 +47,7 @@ tests/
                 `make_client("alice")` = another logged-in user, `anon_client` = logged out
   test_auth.py  accounts, sessions, ownership, migrations
   test_password_reset.py  emails on accounts, reset by email, change password / email
+  test_login_limit.py  the wrong-password limit, with a fake clock
   test_mailer.py mail backends and their settings (no real email)
   test_social.py search, profiles, follow / requests, visibility
   test_ai.py    AI search with a fake AI service (httpx MockTransport): answers, failures, limits

@@ -8,6 +8,7 @@ export default async function mockApiModule() {
     listBooks: vi.fn(),
     getBook: vi.fn(),
     createBook: vi.fn(),
+    findDuplicates: vi.fn(),
     updateBook: vi.fn(),
     deleteBook: vi.fn(),
     // Pages load trope suggestions; default to none so tests needn't care.

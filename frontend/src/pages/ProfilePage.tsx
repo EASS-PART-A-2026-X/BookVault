@@ -15,6 +15,7 @@ import { ErrorBanner } from '../components/ErrorBanner';
 import { FollowButton } from '../components/FollowButton';
 import { ReviewCard } from '../components/ReviewCard';
 import { Spinner } from '../components/Spinner';
+import { usePolling } from '../hooks/usePolling';
 import { useResource } from '../hooks/useResource';
 import { describeError } from '../lib/errors';
 import { formatDate } from '../lib/format';
@@ -27,6 +28,8 @@ type Tab = 'books' | 'followers' | 'following';
 export function ProfilePage() {
   const username = (useParams().username ?? '').toLowerCase();
   const profile = useResource<Profile>(username, (signal) => getProfile(username, signal));
+  // Waiting for them to accept: the books appear by themselves when they do.
+  usePolling(profile.reload, profile.data?.follow_status === 'requested');
 
   if (profile.error instanceof ApiError && profile.error.status === 404) {
     return (

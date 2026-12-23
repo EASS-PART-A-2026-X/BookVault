@@ -98,9 +98,9 @@ test('find a reader, request to follow, get accepted, read their reviews', async
   });
 
   await test.step('bronte can now read austen’s books and reviews', async () => {
-    await bronte.reload();
+    // No reload: her open page notices that austen accepted.
     const books = bronte.getByRole('region', { name: 'austen’s books' });
-    await expect(books.getByRole('heading', { name: 'Emma' })).toBeVisible();
+    await expect(books.getByRole('heading', { name: 'Emma' })).toBeVisible({ timeout: 15_000 });
     await expect(books.getByText('Meddling, but charming.')).toBeVisible();
     await expect(bronte.getByRole('button', { name: 'Following. Unfollow austen' })).toBeVisible();
     await snap(bronte, 'bronte-reads-reviews');

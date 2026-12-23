@@ -32,15 +32,15 @@ function planChips(plan: SearchPlan): string[] {
   return chips;
 }
 
-/** The same search as list filters, when it can be one (title/author text can't). */
+/** The same search as list filters (both match every word in the title or author). */
 function listLink(plan: SearchPlan): string | null {
-  if (plan.text) return null;
   const params = filtersToParams({
     ...EMPTY_FILTERS,
     genre: plan.genre ?? '',
     read: plan.read_status ?? 'all',
     minRating: plan.min_rating,
     trope: plan.trope ?? '',
+    q: plan.text ?? '',
   });
   const query = params.toString();
   return query ? `/?${query}` : null;

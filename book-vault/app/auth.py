@@ -17,12 +17,22 @@ from datetime import UTC, datetime, timedelta
 
 from argon2 import PasswordHasher
 from argon2.exceptions import InvalidHashError, VerificationError
-from fastapi import APIRouter, BackgroundTasks, Cookie, Depends, HTTPException, Response, status
+from fastapi import (
+    APIRouter,
+    BackgroundTasks,
+    Cookie,
+    Depends,
+    HTTPException,
+    Request,
+    Response,
+    status,
+)
 from sqlalchemy import delete, func, select, update
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
 from app.database import get_db
+from app.login_limit import LoginLimiter
 from app.mailer import Email, Mailer, base_url_from_env, mailer_from_env, send_quietly
 from app.models import AuthSession, Book, PasswordReset, User
 from app.schemas import (
@@ -63,6 +73,7 @@ APP_BASE_URL = base_url_from_env()
 
 NOT_AUTHENTICATED = "Not authenticated"
 INVALID_CREDENTIALS = "Invalid username or password"
+TOO_MANY_LOGINS = "Too many wrong passwords. Try again in {minutes}, or reset your password."
 USERNAME_TAKEN = "Username already taken"
 EMAIL_TAKEN = "Email already in use by another account"
 WRONG_PASSWORD = "Current password is incorrect"
@@ -148,6 +159,14 @@ def get_mailer() -> Mailer:
     return MAILER
 
 
+LOGIN_LIMITER = LoginLimiter()
+
+
+def get_login_limiter() -> LoginLimiter:
+    """Dependency, so every test starts with a fresh one."""
+    return LOGIN_LIMITER
+
+
 def _end_sessions(db: Session, user: User, keep: AuthSession | None = None) -> None:
     query = delete(AuthSession).where(AuthSession.user_id == user.id)
     if keep is not None:
@@ -214,14 +233,39 @@ def register(payload: RegisterRequest, response: Response, db: Session = Depends
     return user
 
 
-@router.post("/login", response_model=UserRead, responses=UNAUTHORIZED_RESPONSE)
-def login(payload: LoginRequest, response: Response, db: Session = Depends(get_db)) -> User:
-    user = db.scalar(select(User).where(User.username == payload.username.strip().lower()))
+@router.post(
+    "/login",
+    response_model=UserRead,
+    responses={
+        **UNAUTHORIZED_RESPONSE,
+        status.HTTP_429_TOO_MANY_REQUESTS: {"model": ErrorResponse},
+    },
+)
+def login(
+    payload: LoginRequest,
+    request: Request,
+    response: Response,
+    db: Session = Depends(get_db),
+    limiter: LoginLimiter = Depends(get_login_limiter),
+) -> User:
+    """Log in. After several wrong passwords in a row you have to wait (see login_limit.py)."""
+    username = payload.username.strip().lower()[:100]  # longer than any real username
+    address = request.client.host if request.client else "unknown"
+    wait = limiter.begin(username, address)
+    if wait:
+        minutes = -(-wait // 60)
+        raise HTTPException(
+            status_code=status.HTTP_429_TOO_MANY_REQUESTS,
+            detail=TOO_MANY_LOGINS.format(minutes=f"{minutes} minute{'s' if minutes > 1 else ''}"),
+            headers={"Retry-After": str(wait)},
+        )
+    user = db.scalar(select(User).where(User.username == username))
     if user is None:
         verify_password(_DUMMY_HASH, payload.password)
         raise HTTPException(status_code=status.HTTP_401_UNAUTHORIZED, detail=INVALID_CREDENTIALS)
     if not verify_password(user.password_hash, payload.password):
         raise HTTPException(status_code=status.HTTP_401_UNAUTHORIZED, detail=INVALID_CREDENTIALS)
+    limiter.succeeded(username, address)
     if hasher.check_needs_rehash(user.password_hash):
         user.password_hash = hash_password(payload.password)
     start_session(db, user, response)
@@ -352,7 +396,9 @@ def request_password_reset(
     responses=BAD_REQUEST_RESPONSE,
 )
 def confirm_password_reset(
-    payload: PasswordResetConfirm, db: Session = Depends(get_db)
+    payload: PasswordResetConfirm,
+    db: Session = Depends(get_db),
+    limiter: LoginLimiter = Depends(get_login_limiter),
 ) -> Response:
     """Set a new password with the token from the emailed link. The link works once:
     every reset link of the account is deleted, and every session is logged out."""
@@ -363,6 +409,7 @@ def confirm_password_reset(
         raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail=RESET_INVALID)
     user = reset.user
     user.password_hash = hash_password(payload.new_password)
+    limiter.forget(user.username)
     _end_sessions(db, user)
     db.execute(delete(PasswordReset).where(PasswordReset.user_id == user.id))
     db.commit()

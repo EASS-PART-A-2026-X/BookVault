@@ -4,12 +4,12 @@ import logging
 import os
 from collections.abc import AsyncIterator
 from contextlib import asynccontextmanager
-from typing import Any
+from typing import Any, Literal
 
 from fastapi import Depends, FastAPI, HTTPException, Query, Request, Response, status
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import JSONResponse
-from sqlalchemy import func, select, text
+from sqlalchemy import ColumnElement, func, or_, select, text
 from sqlalchemy.exc import OperationalError, SQLAlchemyError
 from sqlalchemy.orm import Session
 
@@ -98,6 +98,21 @@ async def database_unavailable(_: Request, exc: OperationalError) -> JSONRespons
     )
 
 
+BookSort = Literal["oldest", "newest", "title", "rating"]
+BOOK_ORDER: dict[BookSort, tuple[ColumnElement[Any], ...]] = {
+    "oldest": (Book.id.asc(),),
+    "newest": (Book.id.desc(),),
+    "title": (func.lower(Book.title).asc(), Book.id.asc()),
+    # Unrated books go last.
+    "rating": (Book.rating.desc().nulls_last(), func.lower(Book.title).asc(), Book.id.asc()),
+}
+
+
+def same_text(value: str) -> str:
+    """ " The  HOBBIT " and "The Hobbit" count as the same title."""
+    return " ".join(value.split()).casefold()
+
+
 def get_book_or_404(db: Session, book_id: int, user: User) -> Book:
     """Fetch one of the user's books, raising 404 if it doesn't exist or isn't theirs.
     Someone else's book is a 404 (not 403), so ids don't reveal other users' books."""
@@ -169,11 +184,26 @@ def list_books(
         max_length=TROPE_MAX_LENGTH,
         description="Only books with this trope (case-insensitive).",
     ),
+    q: str | None = Query(
+        default=None,
+        max_length=100,
+        description="Words to find in the title or author (case-insensitive, all must match).",
+    ),
+    sort: BookSort = Query(
+        default="oldest", description="`oldest` / `newest` added, `title` A-Z, `rating` best first."
+    ),
     user: User = Depends(current_user),
     db: Session = Depends(get_db),
 ) -> list[Book]:
-    """List your books, optionally filtered. Filters combine with AND."""
-    query = select(Book).where(Book.owner_id == user.id).order_by(Book.id)
+    """List your books, optionally filtered and sorted. Filters combine with AND."""
+    query = select(Book).where(Book.owner_id == user.id).order_by(*BOOK_ORDER[sort])
+    for word in (q or "").split():
+        query = query.where(
+            or_(
+                Book.title.icontains(word, autoescape=True),
+                Book.author.icontains(word, autoescape=True),
+            )
+        )
     if genre is not None:
         query = query.where(Book.genre == genre)
     if is_read is not None:
@@ -184,6 +214,21 @@ def list_books(
     if trope is not None:
         query = query.where(Book.tropes.any(Trope.name == normalize_trope(trope)))
     return list(db.scalars(query))
+
+
+# Before /books/{book_id}, which would otherwise read "duplicates" as an id.
+@app.get("/books/duplicates", response_model=list[BookRead], responses=UNAUTHORIZED_RESPONSE)
+def find_duplicates(
+    title: str = Query(min_length=1, max_length=255),
+    author: str = Query(min_length=1, max_length=255),
+    user: User = Depends(current_user),
+    db: Session = Depends(get_db),
+) -> list[Book]:
+    """Your books with this title and author, ignoring case and extra spaces. The app asks
+    before adding one, to warn you. Adding it anyway is allowed: people own two copies."""
+    wanted = (same_text(title), same_text(author))
+    books = db.scalars(select(Book).where(Book.owner_id == user.id).order_by(Book.id))
+    return [book for book in books if (same_text(book.title), same_text(book.author)) == wanted]
 
 
 @app.get("/tropes", response_model=list[TropeCount], responses=UNAUTHORIZED_RESPONSE)
