@@ -147,6 +147,21 @@ class Cover(Base):
     retry_at: Mapped[datetime | None] = mapped_column(default=None)
 
 
+class OwnCover(Base):
+    """A picture the reader chose for one of their books. Shown instead of the found one."""
+
+    __tablename__ = "own_covers"
+
+    book_id: Mapped[int] = mapped_column(
+        ForeignKey("books.id", ondelete="CASCADE"), primary_key=True
+    )
+    token: Mapped[str] = mapped_column(String(32), unique=True, index=True)
+    image: Mapped[bytes] = mapped_column(LargeBinary, deferred=True)
+    media_type: Mapped[str] = mapped_column(String(20))
+
+    book: Mapped["Book"] = relationship(back_populates="own_cover")
+
+
 class Book(Base):
     __tablename__ = "books"
 
@@ -177,13 +192,22 @@ class Book(Base):
         primaryjoin="foreign(Book.cover_key) == Cover.key", viewonly=True, lazy="selectin"
     )
 
+    own_cover: Mapped[OwnCover | None] = relationship(
+        back_populates="book", cascade="all, delete-orphan", lazy="selectin"
+    )
+
     @property
     def cover_url(self) -> str | None:
-        return f"/covers/{self.cover.token}" if self.cover and self.cover.token else None
+        shown = self.own_cover or self.cover
+        return f"/covers/{shown.token}" if shown and shown.token else None
+
+    @property
+    def cover_is_own(self) -> bool:
+        return self.own_cover is not None
 
     @property
     def cover_pending(self) -> bool:
-        return COVER_LOOKUP and self.cover is None
+        return COVER_LOOKUP and self.cover is None and self.own_cover is None
 
 
 @event.listens_for(Book, "before_insert")

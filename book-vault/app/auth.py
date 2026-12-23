@@ -42,6 +42,7 @@ from app.models import (
     Book,
     EmailConfirmation,
     Follow,
+    OwnCover,
     PasswordReset,
     User,
     book_tropes,
@@ -491,6 +492,7 @@ def delete_account(
     # it can give a deleted user's id to the next account, which would inherit leftovers.
     own_books = select(Book.id).where(Book.owner_id == user.id)
     db.execute(delete(book_tropes).where(book_tropes.c.book_id.in_(own_books)))
+    db.execute(delete(OwnCover).where(OwnCover.book_id.in_(own_books)))
     db.execute(delete(Book).where(Book.owner_id == user.id))
     db.execute(
         delete(Follow).where(or_(Follow.follower_id == user.id, Follow.followee_id == user.id))

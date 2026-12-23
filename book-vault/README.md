@@ -48,6 +48,8 @@ with **uv**, tested with **pytest**, and shipped as a **Docker** image.
 | `GET`    | `/books`           | List books (optional filters)     | `200`   | `422`      |
 | `GET`    | `/books/duplicates?title=&author=` | Your books with this title and author | `200` | `422` |
 | `GET`    | `/covers/{token}`  | A cover picture (its address is the book's `cover_url`) | `200` | `401`, `404` |
+| `PUT`    | `/books/{book_id}/cover` | Use your own picture (raw image body, max 1 MB) | `200` | `401`, `404`, `413`, `415` |
+| `DELETE` | `/books/{book_id}/cover` | Remove your own picture | `200` | `401`, `404` |
 | `GET`    | `/books/stats`     | Your books in numbers: read, average rating, by genre, by rating | `200` | `401` |
 | `GET`    | `/books/{book_id}` | Get one book                      | `200`   | `404`      |
 | `PUT`    | `/books/{book_id}` | Partially update a book           | `200`   | `404`, `422` |

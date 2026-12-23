@@ -30,7 +30,8 @@ app/
                 /auth/password-reset (+ /confirm): emailed single-use links, hashed tokens
   cover_key.py  which books share a cover (normalised title + author)
   covers.py     background thread that finds covers (Wikipedia, then Open Library) in the
-                title's language and stores them; GET /covers/{token}. COVER_LOOKUP=false: off.
+                title's language and stores them; GET /covers/{token}. A reader's own
+                picture (OwnCover) goes first and follows can_view_books. COVER_LOOKUP=false: off.
                 Wikipedia only with COVER_CONTACT (their rule: never call it anonymously)
   login_limit.py  LoginLimiter: 5 wrong passwords per username + address, then a 5 minute
                 wait (429); in memory; get_login_limiter() is a dependency for tests

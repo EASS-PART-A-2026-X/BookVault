@@ -33,15 +33,16 @@ from typing import Any
 from urllib.parse import unquote, urlsplit
 
 import httpx2 as httpx
-from fastapi import APIRouter, Depends, HTTPException, Response, status
+from fastapi import APIRouter, Depends, HTTPException, Request, Response, status
 from sqlalchemy import delete, or_, select
 from sqlalchemy.orm import Session, undefer
 
 from app.auth import UNAUTHORIZED_RESPONSE, current_user
 from app.cover_key import normalize
 from app.database import SessionLocal, get_db
-from app.models import COVER_LOOKUP, Book, Cover
+from app.models import COVER_LOOKUP, Book, Cover, OwnCover, User
 from app.schemas import ErrorResponse
+from app.social import can_view_books
 
 logger = logging.getLogger("bookvault.covers")
 
@@ -422,6 +423,8 @@ def background_lookup() -> Iterator[None]:
 # ------------------------------------------------------------------ Serving them
 
 COVER_NOT_FOUND = "Cover not found"
+COVER_TOO_BIG = "The picture is too big (at most 1 MB)"
+COVER_NOT_AN_IMAGE = "Send a JPG, PNG, GIF or WebP picture"
 router = APIRouter(tags=["covers"])
 
 
@@ -433,12 +436,23 @@ router = APIRouter(tags=["covers"])
         **UNAUTHORIZED_RESPONSE,
         404: {"model": ErrorResponse, "description": COVER_NOT_FOUND},
     },
-    dependencies=[Depends(current_user)],
 )
-def get_cover(token: str, db: Session = Depends(get_db)) -> Response:
+def get_cover(
+    token: str, viewer: User = Depends(current_user), db: Session = Depends(get_db)
+) -> Response:
     """A cover picture. The address is random and comes with a book you may see, so it can't
-    be used to find out which books other people have."""
-    cover = db.scalar(select(Cover).where(Cover.token == token).options(undefer(Cover.image)))
+    be used to find out which books other people have. A reader's own picture is only for
+    those who may see their books right now."""
+    cover: Cover | OwnCover | None = db.scalar(
+        select(Cover).where(Cover.token == token).options(undefer(Cover.image))
+    )
+    if cover is None:
+        own = db.scalar(
+            select(OwnCover).where(OwnCover.token == token).options(undefer(OwnCover.image))
+        )
+        owner = db.get(User, own.book.owner_id) if own else None
+        if owner and can_view_books(db, viewer, owner):
+            cover = own
     if cover is None or cover.image is None:
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail=COVER_NOT_FOUND)
     return Response(
@@ -449,3 +463,23 @@ def get_cover(token: str, db: Session = Depends(get_db)) -> Response:
             "X-Content-Type-Options": "nosniff",
         },
     )
+
+
+async def uploaded_image(request: Request, _: User = Depends(current_user)) -> tuple[bytes, str]:
+    """Dependency: the request body as (picture, type). Stops reading when it gets too big."""
+    data = b""
+    async for chunk in request.stream():
+        data += chunk
+        if len(data) > MAX_IMAGE_BYTES:
+            raise HTTPException(status.HTTP_413_CONTENT_TOO_LARGE, detail=COVER_TOO_BIG)
+    media_type = image_type(data)
+    if media_type is None:
+        raise HTTPException(status.HTTP_415_UNSUPPORTED_MEDIA_TYPE, detail=COVER_NOT_AN_IMAGE)
+    return data, media_type
+
+
+def set_own_cover(book: Book, image: tuple[bytes, str]) -> None:
+    own = book.own_cover or OwnCover()
+    own.image, own.media_type = image
+    own.token = secrets.token_urlsafe(16)  # a new address, so no browser shows the old one
+    book.own_cover = own

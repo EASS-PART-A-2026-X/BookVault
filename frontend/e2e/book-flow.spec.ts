@@ -266,6 +266,40 @@ test('too many wrong passwords: wait, even with the right one', async ({ page })
   await snap(page, 'login-locked');
 });
 
+test('your own cover: pick a picture, see it everywhere, remove it', async ({ page }) => {
+  await signUp(page, 'photographer');
+  const created = await page.request.post(`${API}/books`, { data: OTHER });
+  const { id } = await created.json();
+  await page.goto(`/books/${id}`);
+  // A big picture, as from a phone.
+  const png = await page.evaluate(() => {
+    const canvas = Object.assign(document.createElement('canvas'), { width: 3000, height: 4000 });
+    const context = canvas.getContext('2d')!;
+    context.fillStyle = 'teal';
+    context.fillRect(0, 0, 3000, 4000);
+    return canvas.toDataURL('image/png').split(',')[1]!;
+  });
+  const file = { name: 'photo.png', mimeType: 'image/png', buffer: Buffer.from(png, 'base64') };
+  await page.getByLabel('Cover picture').setInputFiles(file);
+  await expect(page.getByText('Cover saved.')).toBeVisible();
+  const cover = page.locator('img.cover');
+  await expect
+    .poll(() => cover.evaluate((img: HTMLImageElement) => [img.naturalWidth, img.naturalHeight]))
+    .toEqual([480, 640]); // shrunk before it was sent
+  await snap(page, 'own-cover');
+
+  await page.goto('/u/photographer');
+  await expect(cover).toBeVisible();
+  await page.goto(`/books/${id}`);
+  await page.getByRole('button', { name: 'Remove my picture' }).click();
+  await expect(page.getByRole('button', { name: 'Add cover' })).toBeVisible();
+  await expect(cover).toHaveCount(0);
+
+  const notes = { name: 'notes.txt', mimeType: 'text/plain', buffer: Buffer.from('hello') };
+  await page.getByLabel('Cover picture').setInputFiles(notes);
+  await expect(page.getByText(/can’t be opened as a picture/)).toBeVisible();
+});
+
 test('each account only sees its own books', async ({ page }) => {
   let aliceBook = 0;
 

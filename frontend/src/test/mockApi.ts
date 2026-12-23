@@ -19,6 +19,8 @@ export const mocked = {
   findDuplicates: vi.mocked(api.findDuplicates),
   updateBook: vi.mocked(api.updateBook),
   deleteBook: vi.mocked(api.deleteBook),
+  uploadCover: vi.mocked(api.uploadCover),
+  removeCover: vi.mocked(api.removeCover),
   listTropes: vi.mocked(api.listTropes),
   getMe: vi.mocked(api.getMe),
   login: vi.mocked(api.login),

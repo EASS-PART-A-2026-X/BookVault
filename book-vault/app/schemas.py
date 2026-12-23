@@ -125,6 +125,7 @@ class BookRead(BookBase):
     # Where the cover picture is; None when there is none (yet: see cover_pending).
     cover_url: str | None = None
     cover_pending: bool = False
+    cover_is_own: bool = False  # a picture the owner uploaded
 
     @field_validator("tropes", mode="before")
     @classmethod

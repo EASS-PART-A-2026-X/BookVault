@@ -16,7 +16,8 @@ from app.cover_key import cover_key
 from app.covers import _now, find_cover, image_type, language_of, look_up_next, make_client
 from app.database import Base
 from app.migrations import migrate
-from app.models import Cover
+from app.models import Cover, OwnCover
+from tests.conftest import DEFAULT_PASSWORD
 
 MakeClient = Callable[[str], TestClient]
 JPEG = b"\xff\xd8\xff" + b"cover"
@@ -329,3 +330,73 @@ def test_migrate_gives_old_books_a_cover_key(tmp_path: Path) -> None:
     assert tuple(row) == (cover_key("Dune", "Frank Herbert"), "2026-10-01")
     assert migrate(engine) == []
     engine.dispose()
+
+
+# ----------------------------------------------------------------------- Your own picture
+
+PNG = b"\x89PNG\r\n\x1a\n" + b"mine"
+
+
+def test_your_own_picture_replaces_the_found_one_until_removed(
+    client: TestClient, sites: FakeSites, look_up: Callable[[], bool]
+) -> None:
+    sites.edition("Dune", "Frank Herbert", ["eng"])
+    url = f"/books/{client.post('/books', json=DUNE).json()['id']}"
+    look_up()
+    found = client.get(url).json()
+
+    mine = client.put(f"{url}/cover", content=PNG).json()
+    assert mine["cover_is_own"] is True
+    assert mine["updated_at"] == found["updated_at"]
+    picture = client.get(mine["cover_url"])
+    assert (picture.content, picture.headers["content-type"]) == (PNG, "image/png")
+    again = client.put(f"{url}/cover", content=JPEG).json()
+    assert again["cover_url"] != mine["cover_url"]  # browsers keep the old address cached
+    assert client.get(mine["cover_url"]).status_code == 404
+
+    removed = client.delete(f"{url}/cover").json()
+    assert (removed["cover_url"], removed["cover_is_own"]) == (found["cover_url"], False)
+    assert client.get(again["cover_url"]).status_code == 404
+    assert client.delete(f"{url}/cover").status_code == 200  # nothing left to remove
+
+
+def test_only_people_who_may_see_the_book_see_the_picture(
+    make_client: MakeClient, anon_client: TestClient
+) -> None:
+    gal, other = make_client("gal"), make_client("other")
+    url = f"/books/{gal.post('/books', json=DUNE).json()['id']}/cover"
+    assert other.put(url, content=PNG).status_code == 404
+    assert anon_client.put(url, content=PNG).status_code == 401
+    cover = gal.put(url, content=PNG).json()["cover_url"]
+    assert other.delete(url).status_code == 404
+    assert other.get(cover).status_code == 404  # gal is private
+
+    gal.patch("/users/me", json={"is_public": True})
+    assert other.get(cover).content == PNG
+    assert other.get("/users/gal/books").json()[0]["cover_url"] == cover
+
+
+def test_uploads_must_be_small_pictures(client: TestClient) -> None:
+    url = f"/books/{client.post('/books', json=DUNE).json()['id']}/cover"
+    assert client.put(url, content=b"<svg onload=alert(1)>").status_code == 415
+    assert client.put(url, content=b"").status_code == 415
+    assert client.put(url, content=PNG + b"x" * 1_000_000).status_code == 413
+    assert client.get("/books").json()[0]["cover_is_own"] is False
+
+
+def test_deleting_the_book_or_the_account_deletes_the_picture(
+    make_client: MakeClient, engine: Engine
+) -> None:
+    def pictures() -> int:
+        with Session(engine) as db:
+            return len(db.scalars(select(OwnCover.book_id)).all())
+
+    gal = make_client("gal")
+    ids = [gal.post("/books", json=DUNE).json()["id"] for _ in range(2)]
+    for book_id in ids:
+        assert gal.put(f"/books/{book_id}/cover", content=PNG).status_code == 200
+    assert gal.delete(f"/books/{ids[0]}").status_code == 204
+    assert pictures() == 1
+    payload = {"current_password": DEFAULT_PASSWORD}
+    assert gal.post("/auth/delete-account", json=payload).status_code == 204
+    assert pictures() == 0

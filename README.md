@@ -280,6 +280,7 @@ down), then removes it. **CI** runs all of the above on every push.
 | **Search & sort** | Find books by words in the title or author, and sort by date added, title or rating; kept in the URL like the filters |
 | **Duplicate warning** | Adding a title and author you already have asks first; "Add anyway" for a second copy |
 | **Book covers** | Found by the backend in the language of the title you typed (a Hebrew title gets the Hebrew edition), stored, and shown on every book; a plain cover when there is none. Sources: Wikipedia and Open Library |
+| **Your own cover** | On a book's page: **Add cover** / **Change cover** with a picture of your own, and **Remove my picture**. It's shrunk in the browser first, which also removes hidden photo data such as the location |
 | **Reading statistics** | Books read, average rating, favorite genre, and books by genre and by rating |
 | **AI search** | **Ask** in plain English. The AI turns the question into the same filters (shown as chips), returns the matching books, and can open those filters in the list. Clear messages when the AI is off, slow or failing, or a search limit is reached (10 a minute, 100 a day per reader); the rest of the app keeps working. |
 | **Add / edit** | One form for both; tropes as tags with suggestions; quick "mark as read" and star rating on the detail page |

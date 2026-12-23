@@ -34,6 +34,8 @@ export interface Book {
   cover_url: string | null;
   /** The server is still looking for one. */
   cover_pending: boolean;
+  /** The owner uploaded this picture. */
+  cover_is_own: boolean;
   created_at: string;
   updated_at: string;
 }

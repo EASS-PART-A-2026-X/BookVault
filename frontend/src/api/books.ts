@@ -172,6 +172,20 @@ export function coverSrc(coverUrl: string): string {
   return `${API_URL}${coverUrl}`;
 }
 
+/** Use this picture (see toCoverImage) as the book's cover. */
+export function uploadCover(id: number, image: Blob): Promise<Book> {
+  return request<Book>(`/books/${id}/cover`, {
+    method: 'PUT',
+    headers: { 'Content-Type': image.type },
+    body: image,
+  });
+}
+
+/** Back to the cover the server found, if any. */
+export function removeCover(id: number): Promise<Book> {
+  return request<Book>(`/books/${id}/cover`, { method: 'DELETE' });
+}
+
 /** Your own books in numbers. */
 export function getStats(signal?: AbortSignal): Promise<ReadingStats> {
   return request<ReadingStats>('/books/stats', { signal });

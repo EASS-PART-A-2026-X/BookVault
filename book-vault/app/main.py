@@ -16,7 +16,7 @@ from sqlalchemy.orm import Session
 from app.ai import router as ai_router
 from app.auth import UNAUTHORIZED_RESPONSE, current_user
 from app.auth import router as auth_router
-from app.covers import background_lookup
+from app.covers import background_lookup, set_own_cover, uploaded_image
 from app.covers import router as covers_router
 from app.covers import wake as wake_cover_lookup
 from app.database import Base, engine, get_db
@@ -334,3 +334,44 @@ def delete_book(
     db.delete(book)
     db.commit()
     return Response(status_code=status.HTTP_204_NO_CONTENT)
+
+
+@app.put(
+    "/books/{book_id}/cover",
+    response_model=BookRead,
+    responses={
+        **NOT_FOUND_RESPONSE,
+        status.HTTP_413_CONTENT_TOO_LARGE: {"model": ErrorResponse},
+        status.HTTP_415_UNSUPPORTED_MEDIA_TYPE: {"model": ErrorResponse},
+    },
+    openapi_extra={
+        "requestBody": {
+            "required": True,
+            "content": {"image/*": {"schema": {"type": "string", "format": "binary"}}},
+        }
+    },
+)
+def upload_cover(
+    book_id: int,
+    user: User = Depends(current_user),
+    image: tuple[bytes, str] = Depends(uploaded_image),
+    db: Session = Depends(get_db),
+) -> Book:
+    """Use your own picture (the request body, at most 1 MB) as this book's cover."""
+    book = get_book_or_404(db, book_id, user)
+    set_own_cover(book, image)
+    db.commit()
+    db.refresh(book)
+    return book
+
+
+@app.delete("/books/{book_id}/cover", response_model=BookRead, responses=NOT_FOUND_RESPONSE)
+def remove_cover(
+    book_id: int, user: User = Depends(current_user), db: Session = Depends(get_db)
+) -> Book:
+    """Remove your own picture; the found cover, if any, shows again."""
+    book = get_book_or_404(db, book_id, user)
+    book.own_cover = None
+    db.commit()
+    db.refresh(book)
+    return book

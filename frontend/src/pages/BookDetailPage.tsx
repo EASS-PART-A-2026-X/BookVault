@@ -2,8 +2,8 @@ import { useState } from 'react';
 import { Link, useLocation, useNavigate, useParams } from 'react-router';
 import { deleteBook, updateBook } from '../api/books';
 import { BookForm } from '../components/BookForm';
-import { BookCover } from '../components/BookCover';
 import { ConfirmDialog } from '../components/ConfirmDialog';
+import { CoverEditor } from '../components/CoverEditor';
 import { ErrorBanner } from '../components/ErrorBanner';
 import { Spinner } from '../components/Spinner';
 import { StarInput } from '../components/StarRating';
@@ -154,7 +154,7 @@ function BookView({ book, onChange, onGone, backTo }: ViewProps) {
 
       <div className="page-head">
         <div className="book-head">
-          <BookCover book={book} large />
+          <CoverEditor book={book} onChange={onChange} />
           <div>
             <h1 id="book-heading" dir="auto">
               {book.title}

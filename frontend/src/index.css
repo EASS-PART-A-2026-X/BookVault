@@ -361,6 +361,20 @@ main.container {
   font-size: 1rem;
 }
 
+.cover-editor {
+  flex: none;
+  width: 120px;
+  display: grid;
+  gap: 8px;
+  align-content: start;
+}
+
+.cover-editor .btn {
+  width: 100%;
+  padding-inline: 4px;
+  text-align: center;
+}
+
 .book-head {
   display: flex;
   gap: 18px;
