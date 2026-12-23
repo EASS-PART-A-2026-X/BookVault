@@ -9,8 +9,8 @@ work there unchanged; see [docs/deploy.md](docs/deploy.md).
 
 | Service | Role | Reached at | Health |
 |---|---|---|---|
-| `frontend` | nginx: serves the React app and proxies `/api/ai/*` and `/api/*` | `http://localhost:${FRONTEND_PORT:-8080}`, the only published port | `GET /healthz` |
-| `backend` | FastAPI + SQLite: accounts, books, social | `backend:8000`, internal only | `GET /health` (runs `SELECT 1`) |
+| `frontend` | nginx: serves the React app and proxies `/api/*` to the backend | `http://localhost:${FRONTEND_PORT:-8080}`, the only published port | `GET /healthz` |
+| `backend` | FastAPI + SQLite: accounts, books, social; the only caller of `ai-service` | `backend:8000`, internal only | `GET /health` (runs `SELECT 1`) |
 | `ai-service` | FastAPI + Pydantic AI: plain-English search | `ai-service:8100`, internal only | `GET /health` (reports AI and backend state) |
 | `seed` | one-shot job: sample data into an **empty** database, then exits 0 | none | exit code |
 
@@ -138,10 +138,11 @@ drives too.
 | `docker compose up` fails: `seed` didn't complete successfully | `docker compose logs seed` | Exit 2: `DEMO_PASSWORD` isn't 8–128 characters. Exit 1: invalid `seed_data.json`. |
 | A service restarts or stays unhealthy right after a `.env` change | `docker compose logs --tail=20 <service>` | The log names the bad variable (e.g. `AI_TIMEOUT_SECONDS must be a number of seconds`); fix `.env` and run `up -d --wait` |
 | AI search: 503 `AI is not configured: …` | AI health `detail` | Set `AI_MODEL` and the provider's key in `.env`, then `docker compose up -d --wait` |
-| AI search: 503 `The AI service is unavailable right now…` | `docker compose ps ai-service` (this is nginx's answer when the service is down) | `docker compose up -d --wait ai-service`. The rest of the app keeps working. |
+| AI search: 503 `The AI service is unavailable right now…` | `docker compose ps ai-service`; `docker compose logs backend \| grep "AI service"` (this is the backend's answer when it can't reach the service) | `docker compose up -d --wait ai-service`. The rest of the app keeps working. |
 | AI search: 502 `The AI provider failed to answer…` | `docker compose logs ai-service`; the provider console | Usually a wrong or expired key, no credit, or a rate limit. Fix it in the provider console or rotate the key. To keep the demo going meanwhile: `AI_MODEL=fake`. |
-| AI search: 504 `The AI took too long to answer…` | Provider status page; `AI_TIMEOUT_SECONDS` | Retry. If it keeps happening, raise `AI_TIMEOUT_SECONDS` (nginx allows up to 60 s). |
+| AI search: 504 `The AI took too long to answer…` | Provider status page; `AI_TIMEOUT_SECONDS` | Retry. If it keeps happening, raise `AI_TIMEOUT_SECONDS` (keep it under about 35: the backend waits 50 s in total and nginx 60 s). |
 | AI search: 429 `You're asking too fast…` / `You've used your … AI searches for today…` / `…daily limit for everyone…` | `docker compose logs ai-service \| grep "search limit"` (logs the reader id) | Working as intended: the message says how long to wait, and the filters still work. To give more room, raise the `AI_LIMIT_*` values and run `docker compose up -d --wait`. Restarting `ai-service` also resets the counters. |
+| AI search: 502 `The AI service sent an answer Book Vault can't use…` | `docker compose logs backend \| grep "unusable AI answer"` (names the bad fields) | The backend rejected the AI service's answer. Usually the two run different versions: `docker compose up --build -d --wait`. |
 | AI search: 502 `The AI couldn't turn that into a search…` | `docker compose logs ai-service` | The model's answer stayed invalid after 2 retries. Rephrase, or use the filters. If it happens often, run the eval (below). |
 | A reader forgot their password | Does the account have an email? (Settings shows a warning when it doesn't.) | **Forgot your password?** on the login page emails a link. With `EMAIL_BACKEND=console`, the link is in `docker compose logs backend`. |
 | Reset emails don't arrive | `docker compose logs backend \| grep -i email`; a send failure logs `could not send email to …: <ErrorType>` | Check the `SMTP_*` settings and the provider's dashboard (sender verified? quota?). The reader sees the same answer either way, so nothing tells them it failed. At most 3 emails per account per hour. |

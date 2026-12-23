@@ -68,6 +68,7 @@ with **uv**, tested with **pytest**, and shipped as a **Docker** image.
 | `DELETE` | `/users/me/followers/{username}` | Remove one of your followers | `204` | `404` |
 | `GET`    | `/follow-requests` | Requests waiting for your answer | `200` | |
 | `POST`   | `/follow-requests/{username}/accept`, `/decline` | Answer a request | `204` | `404` |
+| `POST`   | `/ai/search`       | Search your books in plain English, through the AI service (`AI_SERVICE_URL`) | `200` | `401`, `422`, `429`, `502`, `503`, `504` |
 | `GET`    | `/health`          | Health check (also pings the DB)  | `200`   | `503`      |
 
 **Who sees what.** Any logged-in user can find you and see your name, bio and counts.

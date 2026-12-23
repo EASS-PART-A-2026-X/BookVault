@@ -13,6 +13,7 @@ from sqlalchemy import func, select, text
 from sqlalchemy.exc import OperationalError, SQLAlchemyError
 from sqlalchemy.orm import Session
 
+from app.ai import router as ai_router
 from app.auth import UNAUTHORIZED_RESPONSE, current_user
 from app.auth import router as auth_router
 from app.database import Base, engine, get_db
@@ -82,6 +83,7 @@ app.add_middleware(
 
 app.include_router(auth_router)
 app.include_router(social_router)
+app.include_router(ai_router)
 
 logger = logging.getLogger("bookvault")
 

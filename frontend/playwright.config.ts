@@ -17,7 +17,7 @@ const isCI = Boolean(process.env.CI);
 /**
  * `npm run test:e2e` starts the REAL backend on a fresh SQLite file, the REAL AI service
  * (with the offline keyword model, AI_MODEL=fake: no key, same answer every run) and the
- * Vite dev server pointed at both, runs the flows in Chromium, then shuts them down.
+ * Vite dev server pointed at the backend, runs the flows in Chromium, then shuts them down.
  */
 export default defineConfig({
   testDir: './e2e',
@@ -56,6 +56,8 @@ export default defineConfig({
         EMAIL_BACKEND: 'file',
         EMAIL_OUTBOX_DIR: OUTBOX_DIR,
         APP_BASE_URL: WEB_URL,
+        // The backend is the only caller of the AI service.
+        AI_SERVICE_URL: AI_URL,
       },
       // Never reuse: a running server could hold stale data or the wrong database.
       reuseExistingServer: false,
@@ -79,7 +81,7 @@ export default defineConfig({
       command: `npm run dev -- --port ${WEB_PORT} --strictPort`,
       url: WEB_URL,
       // Same-origin like Docker: the browser calls /api and Vite forwards it to :8001.
-      env: { VITE_API_URL: '/api', API_PROXY_TARGET: API_URL, AI_PROXY_TARGET: AI_URL },
+      env: { VITE_API_URL: '/api', API_PROXY_TARGET: API_URL },
       reuseExistingServer: false,
       timeout: 60_000,
       stdout: 'ignore',

@@ -1,7 +1,7 @@
 /**
- * AI search end to end: the browser -> Vite proxy -> the REAL AI service (Pydantic AI
- * agent with the offline keyword model, AI_MODEL=fake) -> the REAL backend with the
- * reader's own cookie. Checks the answer, the link back to list filters, invalid input,
+ * AI search end to end: the browser -> Vite proxy -> the REAL backend -> the REAL AI
+ * service (Pydantic AI agent with the offline keyword model, AI_MODEL=fake), which reads
+ * the vault back through the backend with the reader's own cookie. Checks the answer, the link back to list filters, invalid input,
  * and that another reader's books never show up.
  */
 import { expect, test, type Page } from '@playwright/test';
@@ -37,7 +37,7 @@ test('ask your vault in plain English', async ({ page, browser }) => {
     await addBook(page, { title: 'Dune', author: 'Frank Herbert', genre: 'Sci-Fi', rating: 4 });
   });
 
-  await test.step('2. ask: the AI service answers with a plan and only matching books', async () => {
+  await test.step('2. ask: the answer is a plan and only matching books', async () => {
     await page.getByRole('link', { name: 'Ask' }).click();
     await expect(page.getByRole('heading', { name: 'Ask your vault' })).toBeVisible();
     const reply = page.waitForResponse('**/api/ai/search');
@@ -77,7 +77,7 @@ test('ask your vault in plain English', async ({ page, browser }) => {
     await ask(page, '   ');
     await expect(page.getByText('Type a question first.')).toBeVisible();
     expect(called).toBe(false);
-    // And the service itself rejects it too.
+    // And the backend rejects it too.
     const direct = await page.request.post('/api/ai/search', { data: { question: '' } });
     expect(direct.status()).toBe(422);
   });
@@ -92,7 +92,7 @@ test('ask your vault in plain English', async ({ page, browser }) => {
     await context.close();
   });
 
-  await test.step('7. logged out: the AI service refuses (401)', async () => {
+  await test.step('7. logged out: the backend refuses (401)', async () => {
     const anonymous = await browser.newContext();
     const response = await anonymous.request.post(
       `${test.info().project.use.baseURL}/api/ai/search`,
@@ -101,7 +101,7 @@ test('ask your vault in plain English', async ({ page, browser }) => {
       },
     );
     expect(response.status()).toBe(401);
-    expect(await response.json()).toEqual({ detail: 'Not logged in' });
+    expect(await response.json()).toEqual({ detail: 'Not authenticated' });
     await anonymous.close();
   });
 });

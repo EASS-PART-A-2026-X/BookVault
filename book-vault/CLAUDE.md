@@ -31,6 +31,8 @@ app/
   mailer.py     EMAIL_BACKEND console|file|smtp (stdlib smtplib), APP_BASE_URL; get_mailer()
                 is a dependency, tests swap in MemoryMailer (the `outbox` fixture)
   social.py     PATCH /users/me, user search, profiles, others' books, follow / follow requests
+  ai.py         POST /ai/search: the only caller of the AI service (AI_SERVICE_URL); validates its
+                answer, then loads the books itself; get_ai_client() is a dependency for tests
   migrations.py migrate(engine): small, idempotent ALTERs for databases made by older versions
   database.py   DATABASE_URL (default sqlite:///./data/books.db), engine, SessionLocal, Base, get_db
   models.py     SQLAlchemy ORM models (typed Mapped[...] style): User, AuthSession, PasswordReset,
@@ -45,6 +47,7 @@ tests/
   test_password_reset.py  emails on accounts, reset by email, change password / email
   test_mailer.py mail backends and their settings (no real email)
   test_social.py search, profiles, follow / requests, visibility
+  test_ai.py    AI search with a fake AI service (httpx MockTransport): answers, failures, limits
   test_main.py  API tests, grouped by CRUD / filters / validation / 404 / persistence
   test_seed.py  seeding: first run, rerun no-op, never touches existing data, bad input
 data/           runtime SQLite file (gitignored, also the Docker volume at /app/data)

@@ -304,3 +304,48 @@ class TropeCount(BaseModel):
 
     name: str
     book_count: int
+
+
+# --------------------------------------------------------------- AI search
+
+QUESTION_MAX_LENGTH = 300
+
+
+class AiSearchRequest(BaseModel):
+    """POST /ai/search."""
+
+    question: Annotated[
+        str,
+        StringConstraints(strip_whitespace=True, min_length=1, max_length=QUESTION_MAX_LENGTH),
+    ] = Field(examples=["unread fantasy with found family"])
+
+
+class SearchPlan(BaseModel):
+    """The filters the AI read from a question (ai-service/app/schemas.py). Validated again
+    here: the AI's answer is a suggestion until it passes. Null = not asked for."""
+
+    genre: Genre | None
+    read_status: Literal["read", "unread"] | None
+    min_rating: Rating | None
+    trope: TropeName | None
+    text: Annotated[str, StringConstraints(max_length=100)] | None
+    explanation: Annotated[str, StringConstraints(max_length=300)]
+
+
+class AiBook(BaseModel):
+    """A match named by the AI service. Only the id is used; the book itself is then read
+    from our own database."""
+
+    id: int
+
+
+class AiAnswer(BaseModel):
+    """What the AI service must answer for us to use it."""
+
+    plan: SearchPlan
+    books: list[AiBook]
+
+
+class AiSearchResponse(BaseModel):
+    plan: SearchPlan
+    books: list[BookRead]

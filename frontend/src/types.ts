@@ -165,9 +165,9 @@ export interface FollowRequest {
   requested_at: string;
 }
 
-// ---- AI search (ai-service/app/schemas.py) ----------------------------------
+// ---- AI search (book-vault/app/schemas.py) ----------------------------------
 
-/** Longest question the AI service accepts (QUESTION_MAX_LENGTH). */
+/** Longest question the backend accepts (QUESTION_MAX_LENGTH). */
 export const QUESTION_MAX_LENGTH = 300;
 
 /** The filters the AI read from a question (SearchPlan). Null = not asked for. */

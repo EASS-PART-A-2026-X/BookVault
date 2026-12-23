@@ -82,6 +82,15 @@ ai_health="$(compose exec -T ai-service python -c "import urllib.request;print(u
 check "ai-service /health: AI ready, backend ok" ok \
   "$([[ "$ai_health" == *'"ai":"ready"'* && "$ai_health" == *'"backend":"ok"'* ]] && echo ok || echo "$ai_health")"
 
+# The frontend may only talk to the backend: it can't even reach the AI service.
+if compose exec -T frontend wget -q -T 3 -O /dev/null http://ai-service:8100/health 2>/dev/null; then
+  fail "the frontend can reach the AI service directly"
+else
+  pass "the frontend can't reach the AI service directly"
+fi
+check "the backend can reach the AI service" 200 "$(compose exec -T backend python -c \
+  "import urllib.request;print(urllib.request.urlopen('http://ai-service:8100/health').status)" | tr -d '\r')"
+
 echo "== 3. Seeded data and the AI feature"
 login;                           check "log in as the seeded demo reader" 200 "$STATUS"
 request GET /api/books;          check "demo has the 16 seeded books" 16 "$(json_len "$BODY")"
@@ -93,7 +102,7 @@ ask "";                          check "empty question is rejected" 422 "$STATUS
 request POST /api/books '{"title": " ", "author": "A", "genre": "Poetry"}'
 check "invalid book is rejected" 422 "$STATUS" "$BODY" '"loc"'
 cp "$JAR" "${WORK}/saved" && : >"$JAR"
-ask "fantasy";                   check "AI search logged out" 401 "$STATUS" "$BODY" 'Not logged in'
+ask "fantasy";                   check "AI search logged out" 401 "$STATUS" "$BODY" 'Not authenticated'
 request GET /api/books;          check "books logged out" 401 "$STATUS"
 cp "${WORK}/saved" "$JAR"
 

@@ -32,7 +32,7 @@ uv run ruff check . && uv run ruff format --check .
 
 # Frontend (frontend/)
 npm ci
-npm run dev                          # http://localhost:5173, proxies /api/ai to :8100, /api to :8000
+npm run dev                          # http://localhost:5173, proxies /api to :8000 (which calls the AI on :8100)
 npm run lint                         # ESLint + Prettier check (npm run format to fix)
 npm run typecheck                    # app, node config and e2e tsconfigs
 npm test                             # Vitest + React Testing Library
@@ -91,8 +91,8 @@ e2e/                  book-flow.spec.ts (7-step flow + account privacy), social.
   under `<PublicOnly>`. Read the user with `useAuth()`. Never store tokens in JS — the
   cookie is httpOnly. While the session check is loading or failed, show neither logged-in
   nor logged-out UI.
-- **AI search errors** go through `describeAiError()`: unlike the backend, the AI service
-  sends its own JSON 429/502/503/504 (search limit, provider error, not configured,
+- **AI search errors** go through `describeAiError()`: unlike other
+  endpoints, `/ai/search` sends its own JSON 429/502/503/504 (search limit, provider error, not configured,
   timeout), so show its message instead of "can't reach the server".
 - **Password reset:** the email is private (only in the own-account `User`); reset/forgot
   pages never reveal whether an address has an account. Wrong current password is a 400
@@ -128,12 +128,15 @@ e2e/                  book-flow.spec.ts (7-step flow + account privacy), social.
 
 ## AI service conventions (`ai-service/`)
 
+- Only the backend calls it (`book-vault/app/ai.py`, `POST /ai/search`); the frontend never
+  does (a course rule), and in Compose they share no network. The backend validates the
+  answer and re-reads the books from its own database.
 - It never opens the database: every read goes through the backend API with the reader's
   own `bv_session` cookie (`app/backend.py`), so ownership and privacy stay in one place.
 - The model comes only from `AI_MODEL` (+ the provider's key env var). `fake` = offline
   keyword model (`app/fake_model.py`) for tests, e2e, CI and key-less demos.
-- `SearchPlan` mirrors the backend's filters (`Genre`, rating 1–5, trope rules); keep
-  them in sync with `book-vault/app/schemas.py`.
+- `SearchPlan` mirrors the backend's filters and its own `SearchPlan` (`Genre`, rating 1–5,
+  trope rules); keep them in sync with `book-vault/app/schemas.py`.
 - Every failure maps to a status + user-facing message in `app/main.py`; never return a
   provider's error body.
 - Search limits (`app/limits.py`, `AI_LIMIT_*`) are checked after `/auth/me` and before the

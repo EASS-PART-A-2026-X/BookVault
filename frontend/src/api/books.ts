@@ -292,9 +292,9 @@ export async function answerFollowRequest(
   });
 }
 
-// ---- AI search (the AI service, behind /api/ai) ------------------------------
+// ---- AI search (the backend asks the AI service) ----------------------------
 
-/** Ask a question in plain English; the AI service turns it into filters and runs them. */
+/** Ask a question in plain English; the backend has the AI turn it into filters, then runs them. */
 export function askVault(question: string, signal?: AbortSignal): Promise<AiSearchResult> {
   return request<AiSearchResult>('/ai/search', jsonInit('POST', { question }, signal));
 }

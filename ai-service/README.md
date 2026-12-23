@@ -3,7 +3,8 @@
 FastAPI + [Pydantic AI](https://ai.pydantic.dev). It turns a reader's question in plain
 English into a typed search over their own vault. It never touches the database: it calls
 the Book Vault backend with the reader's own session cookie, so login and privacy rules
-stay in one place.
+stay in one place. Only the backend calls this service (`POST /ai/search` in
+[`book-vault/app/ai.py`](../book-vault/app/ai.py)), and it validates every answer again.
 
 ```bash
 uv sync

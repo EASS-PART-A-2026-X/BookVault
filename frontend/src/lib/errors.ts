@@ -137,9 +137,9 @@ export function mapIssuesToFields<F extends string>(
 }
 
 /**
- * Errors from AI search. The AI service answers its own 429 / 502 / 503 / 504 with a JSON
- * message (provider failed, AI not configured, model timed out), so unlike the
- * backend a 502/504 here does NOT mean "can't reach the server": show its message.
+ * Errors from AI search. The backend passes on the AI service's own 429 / 502 / 503 / 504
+ * with a JSON message (provider failed, AI not configured, model timed out), so unlike
+ * other calls a 502/504 here does NOT mean "can't reach the server": show its message.
  * Anything without a JSON message falls back to describeError.
  */
 export function describeAiError(error: unknown): DescribedError {

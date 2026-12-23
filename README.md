@@ -34,9 +34,9 @@ EX2 [docs/proof/ex2/PROOF-EX2.md](docs/proof/ex2/PROOF-EX2.md), EX1
 |---|---|---|---|
 | 1 | Three application services | [`frontend/`](frontend/) (React + nginx), [`book-vault/`](book-vault/) (FastAPI + SQLite), [`ai-service/`](ai-service/) (FastAPI + Pydantic AI). Each has its own Dockerfile, `/health` and env config. | `docker compose ps` |
 | 2 | Pydantic AI functionality | [`ai-service/app/agent.py`](ai-service/app/agent.py): typed `output_type=SearchPlan`, the `list_my_tropes` tool that reads the reader's data through the backend, an output validator with `ModelRetry`, a timeout, a usage cap, and search limits per reader and for everyone ([`limits.py`](ai-service/app/limits.py)). Every error maps to a clear status: [error table](ai-service/README.md#post-search). Provider and key come only from env; the `fake` model works offline. | The **Ask** page |
-| 3 | Docker Compose | [`docker-compose.yml`](docker-compose.yml): healthchecks, `depends_on` with `service_healthy` and `service_completed_successfully`, a named volume, one shared network | `docker compose up --build -d --wait` |
+| 3 | Docker Compose | [`docker-compose.yml`](docker-compose.yml): healthchecks, `depends_on` with `service_healthy` and `service_completed_successfully`, a named volume, and networks that let only the backend reach the AI service | `docker compose up --build -d --wait` |
 | 4 | Persistent data initialization | [`book-vault/app/seed.py`](book-vault/app/seed.py): an idempotent one-shot `seed` job (3 readers, 20 books), only into an empty database, in one transaction, no hard-coded password | `docker compose logs seed` |
-| 5 | Automated tests and failure tests | Backend 239 tests, AI service 123 (100% coverage, `TestModel` / `FunctionModel`, no key), frontend 160 Vitest and 6 Playwright e2e. Failure tests cover database down, provider error, timeout, invalid input, missing or invalid env and bad model output: [`test_failures.py`](book-vault/tests/test_failures.py), [`test_search_api.py`](ai-service/tests/test_search_api.py), [`test_config.py`](ai-service/tests/test_config.py), and [`scripts/smoke-test.sh`](scripts/smoke-test.sh) on a real stack | [Run all tests](#c-run-all-tests) |
+| 5 | Automated tests and failure tests | Backend 273 tests, AI service 123 (100% coverage, `TestModel` / `FunctionModel`, no key), frontend 160 Vitest and 6 Playwright e2e. Failure tests cover database down, provider error, timeout, invalid input, missing or invalid env and bad model output: [`test_failures.py`](book-vault/tests/test_failures.py), [`test_ai.py`](book-vault/tests/test_ai.py), [`test_search_api.py`](ai-service/tests/test_search_api.py), [`test_config.py`](ai-service/tests/test_config.py), and [`scripts/smoke-test.sh`](scripts/smoke-test.sh) on a real stack | [Run all tests](#c-run-all-tests) |
 | 6 | Basic CI | [`.github/workflows/ci.yml`](.github/workflows/ci.yml): lint and tests for each service, e2e, `docker compose build` and the smoke test. No secrets. | GitHub Actions tab |
 | 7 | AI eval dataset and results | [`eval/dataset.jsonl`](eval/dataset.jsonl) (26 cases), [`eval/run_eval.py`](eval/run_eval.py), [`eval/results.md`](eval/results.md). Claude Haiku returns the right books for **92%** of questions, against 81% for the keyword baseline, with failure examples and conclusions. | `uv run python ../eval/run_eval.py --model fake` |
 | 8 | Live demo | [`docs/deploy.md`](docs/deploy.md): a VM running the same Compose stack, plus [`docker-compose.prod.yml`](docker-compose.prod.yml) (Caddy HTTPS, secure cookie) | The URL above |
@@ -57,31 +57,38 @@ into the main development branch of an official open-source repository with more
 ## Architecture
 
 ```
-                         Docker Compose (docker compose up --build)
- ┌─────────┐   ┌───────────────────────────┐   ┌────────────────────────┐   ┌──────────────┐
- │ Browser │──▶│ frontend (nginx :80)      │──▶│ backend (uvicorn :8000)│──▶│ SQLite file  │
- │         │◀──│  /          React SPA     │◀──│  FastAPI + SQLAlchemy  │◀──│ named volume │
- └─────────┘   │  /api/ai/*  ──┐           │   │  /auth /users /books   │   │ book-vault-  │
- localhost:8080│  /api/*     ──┼──▶ backend│   └────────────▲───────────┘   │ data         │
-               └───────────────┼───────────┘                │               └──────▲───────┘
-                               ▼                            │ reader's own cookie  │
-                ┌──────────────────────────────┐            │                      │
-                │ ai-service (uvicorn :8100)   │────────────┘    ┌─────────────────┴┐
-                │  FastAPI + Pydantic AI agent │                 │ seed (one-shot)  │
-                │  SearchPlan, list_my_tropes  │──▶ LLM provider │ empty DB → demo  │
-                └──────────────────────────────┘   (AI_MODEL)    │ data, then exits │
-                                                                 └──────────────────┘
- Local dev: Vite :5173 ── /api/ai → :8100, /api → :8000 (same routes as nginx)
+                    Docker Compose (docker compose up --build)
+ ┌─────────┐   ┌────────────────────┐   ┌─────────────────────────┐   ┌──────────────┐
+ │ Browser │──▶│ frontend (nginx)   │──▶│ backend (uvicorn :8000) │──▶│ SQLite file  │
+ │         │◀──│  /      React SPA  │◀──│  FastAPI + SQLAlchemy   │◀──│ named volume │
+ └─────────┘   │  /api/* → backend  │   │  /auth /users /books    │   │ book-vault-  │
+ localhost:8080└────────────────────┘   │  /ai/search             │   │ data         │
+                                        └─────┬─────────────▲─────┘   └──────▲───────┘
+                              question, as    │             │ reads tropes   │
+                              the reader      ▼             │ and books      │
+                                        ┌───────────────────┴─────┐   ┌──────┴───────────┐
+                                        │ ai-service (:8100)      │   │ seed (one-shot)  │
+                                        │  FastAPI + Pydantic AI  │   │ empty DB → demo  │
+                                        │  SearchPlan             │   │ data, then exits │
+                                        └────────────┬────────────┘   └──────────────────┘
+                                                     ▼
+                                          LLM provider (AI_MODEL)
+ Local dev: Vite :5173 ── /api → :8000 (same route as nginx)
 ```
 
 - The React app talks to the API through **one typed client**
   ([`frontend/src/api/books.ts`](frontend/src/api/books.ts)) at `VITE_API_URL`
   (default `/api`: the browser always calls its own origin).
-- **In Docker**, nginx serves the built app and proxies `/api/ai/*` to the AI service
-  and `/api/*` to the backend. **In local dev**, the Vite dev server does the same
+- **In Docker**, nginx serves the built app and proxies `/api/*` to the backend.
+  **In local dev**, the Vite dev server does the same
   (`vite.config.ts`). One origin everywhere means no CORS, the login cookie just works,
   only the frontend's port is published, and the same image works on any host. Swagger:
   <http://localhost:8080/api/docs> (Docker) or <http://localhost:8000/docs> (dev).
+- **Only the backend calls the AI service** ([`book-vault/app/ai.py`](book-vault/app/ai.py)).
+  It checks the login and the question first, validates the AI's answer with its own
+  schemas, and loads the matching books from its own database, so an invented book or
+  someone else's can't appear. In Compose the frontend and the AI service share no
+  network.
 - **The AI service never opens the database.** It reads books through the backend with
   the reader's own session cookie, so ownership and privacy rules live in one place, and
   a prompt can't reach anyone else's books. See [`ai-service/README.md`](ai-service/README.md).
@@ -157,8 +164,8 @@ uv sync
 AI_MODEL=fake uv run uvicorn app.main:app --reload --port 8100
 ```
 
-**Frontend** (app on <http://localhost:5173>, which forwards `/api/ai` to `:8100` and
-`/api` to `:8000`):
+**Frontend** (app on <http://localhost:5173>, which forwards `/api` to the backend
+on `:8000`; the backend calls the AI service on `:8100`):
 
 ```bash
 cd frontend
@@ -180,16 +187,17 @@ Configuration (all optional):
 | `ANTHROPIC_API_KEY` | AI service | | Key for an `anthropic:` model |
 | `AI_TIMEOUT_SECONDS`, `BACKEND_TIMEOUT_SECONDS` | AI service | `20`, `5` | Time limits for the model and the backend |
 | `AI_LIMIT_PER_MINUTE`, `AI_LIMIT_PER_DAY`, `AI_LIMIT_GLOBAL_PER_DAY` | AI service | `10`, `100`, `500` | Search limits per reader and for everyone (0 = off) |
+| `AI_SERVICE_URL` | backend | `http://localhost:8100` | Where the AI service is |
 | `BACKEND_URL` | AI service | `http://localhost:8000` | Where the backend is |
 | `VITE_API_URL` | frontend (dev/build time) | `/api` | API base URL. See `frontend/.env.example` |
-| `API_PROXY_TARGET`, `AI_PROXY_TARGET` | frontend (dev server) | `:8000`, `:8100` | Where Vite forwards `/api` and `/api/ai` |
+| `API_PROXY_TARGET` | frontend (dev server) | `http://localhost:8000` | Where Vite forwards `/api` |
 
 Compose-only settings (`DEMO_PASSWORD`, `SEED_DEMO_DATA`, `FRONTEND_PORT`) are described
 in [`.env.example`](.env.example) and the [runbook](RUNBOOK.md#configuration).
 
 ## (c) Run all tests
 
-**Backend**: pytest (239 tests, 100% coverage) and ruff.
+**Backend**: pytest (273 tests, 100% coverage) and ruff.
 
 ```bash
 cd book-vault
@@ -244,7 +252,7 @@ On failure, Playwright keeps a screenshot, a video and a trace in `frontend/test
 (`npx playwright show-trace <path>/trace.zip`).
 
 **Whole stack**: [`scripts/smoke-test.sh`](scripts/smoke-test.sh) builds a throwaway
-Compose project and runs 37 checks, including failure drills (backend down, AI service
+Compose project and runs 39 checks, including failure drills (backend down, AI service
 down), then removes it. **CI** runs all of the above on every push.
 
 **AI eval**: see [eval/results.md](eval/results.md) for how to rerun it.
@@ -269,7 +277,7 @@ down), then removes it. **CI** runs all of the above on every push.
 
 ```
 .
-├── book-vault/              FastAPI backend: books, auth, social, seed (app/, tests/, Dockerfile); see its README
+├── book-vault/              FastAPI backend: books, auth, social, AI search, seed (app/, tests/, Dockerfile); see its README
 ├── ai-service/              EX3: Pydantic AI search service (app/, tests/, Dockerfile); see its README
 ├── frontend/                EX2: React + TypeScript SPA
 │   ├── src/api/books.ts     typed API client (the only module that calls fetch)
@@ -281,11 +289,11 @@ down), then removes it. **CI** runs all of the above on every push.
 │   ├── e2e/                 Playwright: book flow, account privacy, social flow, AI search, password reset
 │   ├── scripts/             capture-proof.mjs (regenerates the proof screenshots)
 │   ├── Dockerfile           Node build stage -> nginx runtime stage
-│   └── nginx.conf           SPA fallback + /api/ai and /api reverse proxy
+│   └── nginx.conf           SPA fallback + /api reverse proxy
 ├── eval/                    AI eval: dataset, scoring script, results
 ├── scripts/smoke-test.sh    Compose smoke test + failure drills on a throwaway stack
 ├── deploy/Caddyfile         HTTPS front for the live demo
-├── docker-compose.yml       seed + backend + ai-service + frontend, named volume, one network
+├── docker-compose.yml       seed + backend + ai-service + frontend, named volume, two networks
 ├── docker-compose.prod.yml  live-demo override: Caddy HTTPS, secure cookie
 ├── .github/workflows/ci.yml CI: lint, tests, e2e, compose build, smoke test
 ├── RUNBOOK.md               operating the stack

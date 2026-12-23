@@ -5,8 +5,9 @@
 #   docker compose down -v         # stop and delete the data
 #
 # The browser only talks to the frontend container. nginx serves the React app,
-# proxies /api/ai/* to the AI service and /api/* to the backend, all over one
-# internal network: the API is same-origin (no CORS) and only port 8080 is published.
+# and proxies /api/* to the backend. Only the backend calls the AI service. Everything
+# runs over internal networks: the API is same-origin (no CORS) and only port 8080 is
+# published.
 #
 # Settings come from .env (copy .env.example). With no .env the AI service runs the
 # offline keyword model (AI_MODEL=fake), so a fresh clone works without any key.
@@ -57,10 +58,13 @@ services:
       SMTP_PASSWORD: ${SMTP_PASSWORD:-}
       SMTP_STARTTLS: ${SMTP_STARTTLS:-true}
       SMTP_FROM: ${SMTP_FROM:-}
+      # Only the backend calls the AI service (POST /ai/search).
+      AI_SERVICE_URL: http://ai-service:8100
     volumes:
       - book-vault-data:/app/data
     networks:
       - bookvault
+      - ai
     expose:
       - "8000"
     depends_on:
@@ -96,7 +100,7 @@ services:
       AI_LIMIT_PER_DAY: ${AI_LIMIT_PER_DAY:-100}
       AI_LIMIT_GLOBAL_PER_DAY: ${AI_LIMIT_GLOBAL_PER_DAY:-500}
     networks:
-      - bookvault
+      - ai
     expose:
       - "8100"
     depends_on:
@@ -132,8 +136,10 @@ services:
     restart: unless-stopped
 
 networks:
-  # One shared network; services reach each other by name (backend, ai-service).
+  # Services reach each other by name. The frontend and the AI service share no network,
+  # so the browser's requests can only reach the AI through the backend.
   bookvault:
+  ai:
 
 volumes:
   # SQLite lives here and survives `docker compose down` / `up`.

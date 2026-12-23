@@ -51,8 +51,8 @@ architecture diagram.
 
 **Say:** "This is Book Vault, a personal library and reading tracker. For this exercise
 I added a third service: an AI search that turns plain English into filters over your
-own books. There are three services: a React frontend behind nginx, a FastAPI backend
-with SQLite, and a FastAPI AI service built with Pydantic AI."
+own books. The React frontend only talks to the FastAPI backend. The backend owns
+the SQLite database, and it calls a separate AI service built with Pydantic AI."
 
 ### 2. One command (0:20–0:50)
 
@@ -109,7 +109,7 @@ your own collection.
 
 **Say:** "What about a prompt injection? It can't work, by design. The AI service never
 opens the database. It calls the backend with my own session cookie, so it can only ever
-see what I can see. Theo's private shelf is out of reach, whatever the prompt says."
+see what I can see. And the backend checks its answer and loads the books itself. Theo's private shelf is out of reach, whatever the prompt says."
 
 ### 6. How it's built (2:35–3:05)
 
@@ -126,7 +126,7 @@ from environment variables, and nothing is hard-coded."
 
 **Shot:**
 1. Terminal: `docker compose stop ai-service`.
-2. Browser: ask anything. After about 5 seconds (nginx's connection timeout), the banner
+2. Browser: ask anything. Within a few seconds the banner
    says "AI search is unavailable: The AI service is unavailable right now. Try again, or
    use the filters." Then click **Books**: the list still works.
 3. Terminal: `docker compose start ai-service`.
@@ -141,7 +141,7 @@ bad input, logged out, and persistence."
 ### 8. Tests and CI (3:35–3:55)
 
 **Shot:** the GitHub Actions run with four green jobs. Optionally, a terminal showing
-`uv run pytest -q` in `ai-service`, with "92 passed".
+`uv run pytest -q` in `ai-service`, with "123 passed".
 
 **Say:** "CI runs on every push: lint and tests for all three services, Playwright
 end-to-end tests, then a Compose build and the smoke test. It needs no secrets. The AI
