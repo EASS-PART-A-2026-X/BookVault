@@ -294,7 +294,7 @@ main.container {
   margin: 0;
   padding: 0;
   display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(230px, 1fr));
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 280px), 1fr));
   gap: 16px;
 }
 
@@ -307,8 +307,7 @@ main.container {
   position: relative;
   height: 100%;
   display: flex;
-  flex-direction: column;
-  gap: 6px;
+  gap: 14px;
   transition:
     border-color 0.15s,
     transform 0.15s;
@@ -318,8 +317,61 @@ main.container {
   border-color: var(--primary);
 }
 
+.book-card__body {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  overflow-wrap: anywhere;
+}
+
+/* Book covers. The size is fixed, so nothing moves when the picture arrives. */
+.cover {
+  flex: none;
+  align-self: flex-start;
+  width: 76px;
+  height: 114px;
+  object-fit: cover;
+  border-radius: 3px;
+  background: var(--surface-2);
+  box-shadow: 0 4px 12px rgb(0 0 0 / 50%);
+}
+
+.cover--large {
+  width: 120px;
+  height: 180px;
+}
+
+.cover--plain {
+  display: grid;
+  place-items: center;
+  padding: 6px;
+  overflow: hidden;
+  border: 1px solid color-mix(in srgb, var(--gold) 45%, transparent);
+  color: var(--gold);
+  font-family: var(--font-serif);
+  font-size: 0.72rem;
+  line-height: 1.2;
+  text-align: center;
+  overflow-wrap: anywhere;
+}
+
+.cover--large.cover--plain {
+  font-size: 1rem;
+}
+
+.book-head {
+  display: flex;
+  gap: 18px;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
 .book-card__top {
   display: flex;
+  flex-wrap: wrap;
+  gap: 4px 8px;
   justify-content: space-between;
   align-items: center;
   margin-bottom: 4px;
@@ -1904,11 +1956,47 @@ a.user-menu__name.active {
   border-bottom-color: var(--gold);
 }
 
-.review-card {
+.review-card .book-card__title,
+.review-card .book-card__author {
+  flex: none;
+  margin: 0;
+}
+
+.review-card__main {
   display: flex;
-  flex-direction: column;
+  gap: 14px;
+}
+
+.review-card__toggle {
+  display: flex;
+  align-items: center;
+  justify-content: center;
   gap: 6px;
-  height: 100%;
+  width: 100%;
+  margin-top: 12px;
+  padding: 10px 0 0;
+  border: 0;
+  border-top: 1px solid var(--border);
+  background: none;
+  color: var(--steel-2);
+  font: inherit;
+  font-size: 0.85rem;
+  cursor: pointer;
+}
+
+.review-card__toggle:hover {
+  color: var(--text);
+}
+
+.review-card__arrow {
+  color: var(--gold);
+  font-size: 1.6rem;
+  line-height: 1;
+  transition: transform 0.15s;
+}
+
+.review-card__toggle[aria-expanded='true'] .review-card__arrow {
+  transform: rotate(180deg);
 }
 
 .review-card__text {
@@ -1923,7 +2011,8 @@ a.user-menu__name.active {
 }
 
 .review-grid {
-  grid-template-columns: repeat(auto-fill, minmax(280px, 1fr));
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 300px), 1fr));
+  align-items: start;
 }
 
 .settings-intro {

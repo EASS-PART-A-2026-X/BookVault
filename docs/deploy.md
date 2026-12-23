@@ -93,6 +93,8 @@ SMTP_PORT=587
 SMTP_USERNAME=<SMTP user>
 SMTP_PASSWORD=<SMTP password or API key>
 SMTP_FROM=Book Vault <no-reply@your-domain>
+# Book covers: Wikipedia (most Hebrew covers) wants a contact. Your public address will do:
+COVER_CONTACT=https://203-0-113-7.sslip.io
 ```
 
 `COMPOSE_FILE` in `.env` means every command in [RUNBOOK.md](../RUNBOOK.md) works

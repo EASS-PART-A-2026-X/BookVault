@@ -192,6 +192,8 @@ Configuration (all optional):
 | `SESSION_DAYS` | backend | `30` | How long a login lasts |
 | `COOKIE_SECURE` | backend | `false` | Set `true` when served over HTTPS (cookie only sent over HTTPS) |
 | `EMAIL_BACKEND` | backend | `console` | How reset emails go out: `console` (server log), `file`, or `smtp` with `SMTP_*`. See [RUNBOOK.md](RUNBOOK.md#configuration) |
+| `COVER_LOOKUP` | backend | `true` | `false` switches the book cover lookup off. It sends only the title and author to the sites below |
+| `COVER_CONTACT` | backend | empty | A web address or email, sent to Wikipedia with each lookup (it requires a contact). Empty = only Open Library, which has few Hebrew covers |
 | `APP_BASE_URL` | backend | `http://localhost:8080` | Where reset links point (`http://localhost:5173` in local dev) |
 | `CORS_ORIGINS` | backend | `http://localhost:5173` | Origins allowed to call the API directly (only needed if `VITE_API_URL` points at another origin) |
 | `AI_MODEL` | AI service | empty: AI off (`fake` in Compose) | Pydantic AI model, e.g. `anthropic:claude-haiku-5-5`, or `fake` |
@@ -277,6 +279,7 @@ down), then removes it. **CI** runs all of the above on every push.
 | **Filters** | Genre, read/unread, minimum rating and trope — combined, and kept in the URL so they survive a refresh |
 | **Search & sort** | Find books by words in the title or author, and sort by date added, title or rating; kept in the URL like the filters |
 | **Duplicate warning** | Adding a title and author you already have asks first; "Add anyway" for a second copy |
+| **Book covers** | Found by the backend in the language of the title you typed (a Hebrew title gets the Hebrew edition), stored, and shown on every book; a plain cover when there is none. Sources: Wikipedia and Open Library |
 | **Reading statistics** | Books read, average rating, favorite genre, and books by genre and by rating |
 | **AI search** | **Ask** in plain English. The AI turns the question into the same filters (shown as chips), returns the matching books, and can open those filters in the list. Clear messages when the AI is off, slow or failing, or a search limit is reached (10 a minute, 100 a day per reader); the rest of the app keeps working. |
 | **Add / edit** | One form for both; tropes as tags with suggestions; quick "mark as read" and star rating on the detail page |

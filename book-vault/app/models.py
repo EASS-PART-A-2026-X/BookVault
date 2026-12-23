@@ -1,12 +1,28 @@
 """SQLAlchemy ORM models: how data is stored (separate from API schemas)."""
 
+import os
 from datetime import UTC, datetime
+from typing import Any
 
-from sqlalchemy import Column, Enum, ForeignKey, String, Table, Text, UniqueConstraint
+from sqlalchemy import (
+    Column,
+    Enum,
+    ForeignKey,
+    LargeBinary,
+    String,
+    Table,
+    Text,
+    UniqueConstraint,
+    event,
+)
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 
+from app.cover_key import cover_key
 from app.database import Base
 from app.schemas import Genre
+
+# Look for book covers on the internet (see app/covers.py).
+COVER_LOOKUP = os.getenv("COVER_LOOKUP", "true").strip().lower() not in {"0", "false", "no", "off"}
 
 
 def utcnow() -> datetime:
@@ -115,6 +131,22 @@ class Trope(Base):
     name: Mapped[str] = mapped_column(String(50), unique=True, index=True)
 
 
+class Cover(Base):
+    """What we know about the cover of one title + author, shared by everyone who has that
+    book. No row: not looked up yet. No image: none found, look again after retry_at."""
+
+    __tablename__ = "covers"
+
+    id: Mapped[int] = mapped_column(primary_key=True)
+    key: Mapped[str] = mapped_column(String(64), unique=True, index=True)
+    # Random, for GET /covers/{token}.
+    token: Mapped[str | None] = mapped_column(String(32), unique=True, index=True, default=None)
+    # Deferred: lists of books don't load the pictures.
+    image: Mapped[bytes | None] = mapped_column(LargeBinary, deferred=True, default=None)
+    media_type: Mapped[str | None] = mapped_column(String(20), default=None)
+    retry_at: Mapped[datetime | None] = mapped_column(default=None)
+
+
 class Book(Base):
     __tablename__ = "books"
 
@@ -139,3 +171,22 @@ class Book(Base):
     tropes: Mapped[list[Trope]] = relationship(
         secondary=book_tropes, order_by=Trope.name, lazy="selectin"
     )
+    # From the title and author, set below on every save.
+    cover_key: Mapped[str | None] = mapped_column(String(64), index=True, default=None)
+    cover: Mapped[Cover | None] = relationship(
+        primaryjoin="foreign(Book.cover_key) == Cover.key", viewonly=True, lazy="selectin"
+    )
+
+    @property
+    def cover_url(self) -> str | None:
+        return f"/covers/{self.cover.token}" if self.cover and self.cover.token else None
+
+    @property
+    def cover_pending(self) -> bool:
+        return COVER_LOOKUP and self.cover is None
+
+
+@event.listens_for(Book, "before_insert")
+@event.listens_for(Book, "before_update")
+def _set_cover_key(_mapper: Any, _connection: Any, book: Book) -> None:
+    book.cover_key = cover_key(book.title, book.author)

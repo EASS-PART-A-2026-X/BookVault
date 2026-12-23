@@ -16,6 +16,9 @@ from sqlalchemy.orm import Session
 from app.ai import router as ai_router
 from app.auth import UNAUTHORIZED_RESPONSE, current_user
 from app.auth import router as auth_router
+from app.covers import background_lookup
+from app.covers import router as covers_router
+from app.covers import wake as wake_cover_lookup
 from app.database import Base, engine, get_db
 from app.migrations import migrate
 from app.models import Book, Trope, User, book_tropes, utcnow
@@ -54,7 +57,8 @@ async def lifespan(_: FastAPI) -> AsyncIterator[None]:
     Base.metadata.create_all(bind=engine)
     # Bring databases created by older versions up to date (e.g. books.owner_id).
     migrate(engine)
-    yield
+    with background_lookup():
+        yield
 
 
 app = FastAPI(
@@ -84,6 +88,7 @@ app.add_middleware(
     allow_credentials=True,
 )
 
+app.include_router(covers_router)
 app.include_router(auth_router)
 app.include_router(social_router)
 app.include_router(ai_router)
@@ -173,6 +178,7 @@ def create_book(
     db.add(book)
     db.commit()
     db.refresh(book)
+    wake_cover_lookup()
     return book
 
 
@@ -314,6 +320,7 @@ def update_book(
     book.updated_at = utcnow()
     db.commit()
     db.refresh(book)
+    wake_cover_lookup()
     return book
 
 

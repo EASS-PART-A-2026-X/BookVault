@@ -122,6 +122,9 @@ class BookRead(BookBase):
     id: int
     created_at: datetime
     updated_at: datetime
+    # Where the cover picture is; None when there is none (yet: see cover_pending).
+    cover_url: str | None = None
+    cover_pending: bool = False
 
     @field_validator("tropes", mode="before")
     @classmethod

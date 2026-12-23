@@ -58,6 +58,9 @@ services:
       SMTP_PASSWORD: ${SMTP_PASSWORD:-}
       SMTP_STARTTLS: ${SMTP_STARTTLS:-true}
       SMTP_FROM: ${SMTP_FROM:-}
+      # Book covers from Open Library, and from Wikipedia if COVER_CONTACT is set.
+      COVER_LOOKUP: ${COVER_LOOKUP:-true}
+      COVER_CONTACT: ${COVER_CONTACT:-}
       # Only the backend calls the AI service (POST /ai/search).
       AI_SERVICE_URL: http://ai-service:8100
     volumes:

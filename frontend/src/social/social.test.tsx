@@ -146,7 +146,14 @@ describe('profile page', () => {
 
     const books = await screen.findByRole('region', { name: 'Alice Austen’s books' });
     expect(within(books).getByRole('heading', { name: 'Emma' })).toBeInTheDocument();
-    expect(within(books).getByText('Meddling, but charming.')).toBeInTheDocument();
+    // The review is folded away until the arrow is pressed; the rest is always there.
+    const review = within(books).getByText('Meddling, but charming.');
+    expect(review).not.toBeVisible();
+    expect(within(books).getByText('matchmaking')).toBeVisible();
+    await user.click(within(books).getByRole('button', { name: 'Show review of Emma' }));
+    expect(review).toBeVisible();
+    await user.click(within(books).getByRole('button', { name: 'Hide review of Emma' }));
+    expect(review).not.toBeVisible();
     expect(within(books).getByRole('img', { name: 'Rated 4 out of 5' })).toBeInTheDocument();
     expect(screen.getByText('Follows you')).toBeInTheDocument();
     // Read-only: no edit links into someone else's books.

@@ -56,6 +56,8 @@ export default defineConfig({
         EMAIL_BACKEND: 'file',
         EMAIL_OUTBOX_DIR: OUTBOX_DIR,
         APP_BASE_URL: WEB_URL,
+        // The tests don't depend on Wikipedia or Open Library being up.
+        COVER_LOOKUP: 'false',
         // The backend is the only caller of the AI service.
         AI_SERVICE_URL: AI_URL,
       },

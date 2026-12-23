@@ -101,6 +101,8 @@ test('find a reader, request to follow, get accepted, read their reviews', async
     // No reload: her open page notices that austen accepted.
     const books = bronte.getByRole('region', { name: 'austen’s books' });
     await expect(books.getByRole('heading', { name: 'Emma' })).toBeVisible({ timeout: 15_000 });
+    await expect(books.getByText('Meddling, but charming.')).toBeHidden();
+    await books.getByRole('button', { name: 'Show review of Emma' }).click();
     await expect(books.getByText('Meddling, but charming.')).toBeVisible();
     await expect(bronte.getByRole('button', { name: 'Following. Unfollow austen' })).toBeVisible();
     await snap(bronte, 'bronte-reads-reviews');

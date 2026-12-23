@@ -5,6 +5,8 @@ import os
 # Point the app's own engine at an in-memory DB *before* importing app modules,
 # so running the tests never creates or touches ./data/books.db.
 os.environ.setdefault("DATABASE_URL", "sqlite://")
+# Never ask the internet for covers; test_covers.py uses fake sites.
+os.environ["COVER_LOOKUP"] = "false"
 
 from collections.abc import Callable, Generator  # noqa: E402
 

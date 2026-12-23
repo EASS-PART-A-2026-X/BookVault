@@ -5,6 +5,7 @@ import { EmptyState } from '../components/EmptyState';
 import { ErrorBanner } from '../components/ErrorBanner';
 import { Filters } from '../components/Filters';
 import { Spinner } from '../components/Spinner';
+import { usePolling } from '../hooks/usePolling';
 import { useBookFilters } from '../hooks/useBookFilters';
 import { useBooks } from '../hooks/useBooks';
 import { useTropes } from '../hooks/useTropes';
@@ -17,6 +18,11 @@ export function BookListPage() {
   const { search } = useLocation();
   // Refresh the trope dropdown whenever the list reloads.
   const tropes = useTropes(books);
+
+  // Covers of new books turn up within a minute; those refreshes stay silent.
+  const coversPending = books?.some((book) => book.cover_pending) ?? false;
+  usePolling(reload, coversPending);
+  const updating = loading && !coversPending;
 
   const firstLoad = books === undefined && error === undefined;
   const showEmpty = !loading && error === undefined && books !== undefined && books.length === 0;
@@ -87,9 +93,9 @@ export function BookListPage() {
               {books.length} {books.length === 1 ? 'book' : 'books'}
             </span>
             <Link to="/stats">Your statistics</Link>
-            {loading && <Spinner label="Updating…" />}
+            {updating && <Spinner label="Updating…" />}
           </div>
-          <ul className="book-grid" aria-label="Books" aria-busy={loading || undefined}>
+          <ul className="book-grid" aria-label="Books" aria-busy={updating || undefined}>
             {books.map((book) => (
               <li key={book.id}>
                 <BookCard book={book} fromSearch={search} />

@@ -7,6 +7,8 @@ Each step here checks the live schema first, so it is safe to run on every start
 
 from sqlalchemy import Engine, inspect, text
 
+from app.cover_key import cover_key
+
 
 def migrate(engine: Engine) -> list[str]:
     """Apply any missing steps; return the names of the steps applied."""
@@ -41,5 +43,19 @@ def migrate(engine: Engine) -> list[str]:
                 text("ALTER TABLE users ADD COLUMN email_verified BOOLEAN NOT NULL DEFAULT 0")
             )
         applied.append("users.email_verified")
+
+    # v1.1 (covers): which cover a book has. Plain SQL, so updated_at stays as it was.
+    if "cover_key" not in columns:
+        with engine.begin() as conn:
+            conn.execute(text("ALTER TABLE books ADD COLUMN cover_key VARCHAR(64)"))
+            conn.execute(text("CREATE INDEX IF NOT EXISTS ix_books_cover_key ON books (cover_key)"))
+            for book_id, title, author in conn.execute(
+                text("SELECT id, title, author FROM books")
+            ).all():
+                conn.execute(
+                    text("UPDATE books SET cover_key = :key WHERE id = :id"),
+                    {"key": cover_key(title, author), "id": book_id},
+                )
+        applied.append("books.cover_key")
 
     return applied

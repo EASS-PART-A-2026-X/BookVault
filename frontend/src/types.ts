@@ -30,6 +30,10 @@ export interface Book {
   review: string | null;
   /** Normalised by the server: trimmed, single spaces, lower case, sorted. */
   tropes: string[];
+  /** API path of the cover picture (use coverSrc), or null when there is none. */
+  cover_url: string | null;
+  /** The server is still looking for one. */
+  cover_pending: boolean;
   created_at: string;
   updated_at: string;
 }

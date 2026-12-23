@@ -191,6 +191,11 @@ function BooksTab({ profile }: { profile: Profile }) {
   const books = useResource(`books@${profile.username}`, (signal) =>
     getUserBooks(profile.username, signal),
   );
+  // Covers of new books turn up within a minute.
+  usePolling(
+    books.reload,
+    books.data?.some((book) => book.cover_pending),
+  );
   if (books.error !== undefined)
     return <ErrorBanner error={books.error} onRetry={books.reload} retrying={books.loading} />;
   if (books.data === undefined) return <Spinner label="Loading books…" />;

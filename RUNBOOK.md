@@ -146,6 +146,7 @@ drives too.
 | AI search: 502 `The AI couldn't turn that into a search…` | `docker compose logs ai-service` | The model's answer stayed invalid after 2 retries. Rephrase, or use the filters. If it happens often, run the eval (below). |
 | A reader forgot their password | Does the account have an email? (Settings shows a warning when it doesn't.) | **Forgot your password?** on the login page emails a link. With `EMAIL_BACKEND=console`, the link is in `docker compose logs backend`. |
 | Reset emails don't arrive | `docker compose logs backend \| grep -i email`; a send failure logs `could not send email to …: <ErrorType>` | Check the `SMTP_*` settings and the provider's dashboard (sender verified? quota?). The reader sees the same answer either way, so nothing tells them it failed. At most 3 emails per account per hour. |
+| Books have no covers | `docker compose logs backend \| grep -i cover`; is `COVER_CONTACT` set? (Without it Wikipedia is skipped, so most Hebrew books have none.) | Set it in `.env` and restart. Failed lookups are tried again after 15 minutes, "not found" after 30 days |
 | Nobody knows the demo password | `docker compose logs seed` (shown only if it was generated) | The seeded readers have no email, so they can't use reset. Log in another way and add an email in Settings, or set `DEMO_PASSWORD` and reseed with `down -v`, which deletes all data. |
 
 After any fix, run the health checks above. After changing code or Compose files, also run

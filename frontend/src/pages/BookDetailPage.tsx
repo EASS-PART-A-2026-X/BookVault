@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { Link, useLocation, useNavigate, useParams } from 'react-router';
 import { deleteBook, updateBook } from '../api/books';
 import { BookForm } from '../components/BookForm';
+import { BookCover } from '../components/BookCover';
 import { ConfirmDialog } from '../components/ConfirmDialog';
 import { ErrorBanner } from '../components/ErrorBanner';
 import { Spinner } from '../components/Spinner';
@@ -152,9 +153,14 @@ function BookView({ book, onChange, onGone, backTo }: ViewProps) {
       </Link>
 
       <div className="page-head">
-        <div>
-          <h1 id="book-heading">{book.title}</h1>
-          <p className="byline">by {book.author}</p>
+        <div className="book-head">
+          <BookCover book={book} large />
+          <div>
+            <h1 id="book-heading" dir="auto">
+              {book.title}
+            </h1>
+            <p className="byline">by {book.author}</p>
+          </div>
         </div>
         <span className="badge">{book.genre}</span>
       </div>

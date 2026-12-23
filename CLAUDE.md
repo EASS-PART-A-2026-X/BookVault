@@ -59,7 +59,7 @@ src/
                       RegisterPage, ForgotPasswordPage, ResetPasswordPage and ConfirmEmailPage (emailed links), StatsPage,
                       PeoplePage, ProfilePage, RequestsPage, SettingsPage (profile, email, password),
                       AskPage (AI search via askVault -> /api/ai/search)
-  components/         BookForm, TropeInput, Filters, SearchBox, BookCard, ReviewCard, StarRating,
+  components/         BookForm, TropeInput, Filters, SearchBox, BookCard, BookCover, ReviewCard, StarRating,
                       FollowButton, Avatar, TextField, ConfirmDialog, ErrorBanner, EmptyState,
                       Spinner, ErrorBoundary, VaultLogo
   hooks/              useResource (generic fetch: derived loading, keeps last data/error),
@@ -102,6 +102,8 @@ e2e/                  book-flow.spec.ts (7-step flow + account privacy), social.
   the emailed link works in any browser; it drops `?token=` from the URL after reading it.
 - **Confirm your email** is a reminder (`ConfirmEmailNotice`), never a lock. The page asks for a
   click because mail scanners open links by themselves.
+- **Book covers** come from `book.cover_url` through `coverSrc()` and `BookCover`; the browser never
+  contacts other sites. While `cover_pending`, lists refresh with `usePolling`.
 - **Social visibility is the server's call** (`can_view_books`); the UI only reflects
   `can_view_books` / `follow_status` from the API and treats 403 as "private".
 - **New data views** use `useResource(key, fetcher)` instead of hand-rolled effects.

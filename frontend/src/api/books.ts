@@ -167,6 +167,11 @@ export function findDuplicates(title: string, author: string): Promise<Book[]> {
   return request<Book[]>(`/books/duplicates?${new URLSearchParams({ title, author })}`);
 }
 
+/** Address for <img> of a book's cover_url. */
+export function coverSrc(coverUrl: string): string {
+  return `${API_URL}${coverUrl}`;
+}
+
 /** Your own books in numbers. */
 export function getStats(signal?: AbortSignal): Promise<ReadingStats> {
   return request<ReadingStats>('/books/stats', { signal });

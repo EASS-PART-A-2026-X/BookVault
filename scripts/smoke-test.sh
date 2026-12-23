@@ -22,6 +22,7 @@ FAILED=0
 # A low per-minute AI limit, so the limit drill in step 4 is quick. (The counters are in
 # memory: restarting the AI service in that step resets them.)
 export FRONTEND_PORT="$PORT" AI_MODEL=fake DEMO_PASSWORD="$PASSWORD" SEED_DEMO_DATA=true
+export COVER_LOOKUP=false  # don't depend on other sites
 export AI_LIMIT_PER_MINUTE=2
 compose() { docker compose -p "$PROJECT" "$@"; }
 
