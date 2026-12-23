@@ -263,6 +263,42 @@ describe('logging out and losing the session', () => {
     expect(screen.getByText('You’ve been logged out.')).toBeInTheDocument();
   });
 
+  const ANNA: User = { ...GAL, id: 8, username: 'anna', display_name: 'Anna' };
+
+  async function logInAs(user: Awaited<ReturnType<typeof renderApp>>['user'], who: User) {
+    mocked.login.mockResolvedValue(who);
+    await user.type(await screen.findByLabelText('Username'), who.username);
+    await user.type(screen.getByLabelText('Password'), 'correct horse battery');
+    await user.click(screen.getByRole('button', { name: 'Log in' }));
+    await screen.findByText(`Welcome back, ${who.display_name}.`);
+  }
+
+  it('starts the next login on the home page, not where the last user was', async () => {
+    const { user } = await renderApp('/books/new');
+    await user.click(await screen.findByRole('button', { name: 'Log out' }));
+    await screen.findByRole('heading', { name: 'Log in' });
+    expect(screen.getByTestId('location')).toHaveTextContent(/^\/login$/);
+    await logInAs(user, ANNA);
+    expect(await screen.findByRole('heading', { name: 'Your books' })).toBeInTheDocument();
+    expect(screen.getByTestId('location')).toHaveTextContent(/^\/$/);
+  });
+
+  it.each([
+    ['the same user back to their page', GAL, 'Add a book'],
+    ['someone else to the home page', ANNA, 'Your books'],
+  ])('after a session ended by itself, sends %s', async (_, who, heading) => {
+    mocked.getMe.mockResolvedValue(GAL);
+    const { user } = await renderApp('/books/new');
+    await screen.findByRole('heading', { name: 'Add a book' });
+    const handler = mocked.setUnauthorizedHandler.mock.calls.at(-1)?.[0];
+    act(() => {
+      handler?.();
+      handler?.(); // two requests failing together
+    });
+    await logInAs(user, who);
+    expect(await screen.findByRole('heading', { name: heading })).toBeInTheDocument();
+  });
+
   it('goes to the login page with a notice when a request comes back 401', async () => {
     await renderApp('/books/new');
     await screen.findByRole('heading', { name: 'Add a book' });

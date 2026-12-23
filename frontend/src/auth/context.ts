@@ -3,8 +3,13 @@ import type { User } from '../types';
 
 export type AuthState =
   | { status: 'loading' }
-  | { status: 'authenticated'; user: User }
-  | { status: 'anonymous' }
+  /** `switched`: someone else was logged in here when their session ended. */
+  | { status: 'authenticated'; user: User; switched?: boolean }
+  /**
+   * `loggedOut`: they chose to leave, so the next login starts on the home page.
+   * `endedUserId`: whose session ended by itself; only they go back to where they were.
+   */
+  | { status: 'anonymous'; loggedOut?: boolean; endedUserId?: number }
   /** Couldn't even ask the server who we are (e.g. backend down). */
   | { status: 'error'; error: unknown };
 

@@ -20,6 +20,22 @@ test('confirm the email with the emailed link, on another device', async ({ page
   await expect(notice).toBeHidden();
 });
 
+test('another account on the same computer starts on the home page', async ({ page }) => {
+  await signUp(page, 'firstuser');
+  await logOut(page);
+  await signUp(page, 'seconduser');
+  await page.goto('/u/seconduser');
+  await expect(page.getByRole('heading', { name: 'seconduser' })).toBeVisible();
+  await logOut(page);
+  await expect(page).toHaveURL(/\/login$/);
+
+  await page.getByLabel('Username').fill('firstuser');
+  await page.getByLabel('Password').fill(PASSWORD);
+  await page.getByRole('button', { name: 'Log in' }).click();
+  await expect(page.getByRole('heading', { name: 'Your books', level: 1 })).toBeVisible();
+  await expect(page).toHaveURL(/\/$/);
+});
+
 test('statistics count your books', async ({ page }) => {
   await signUp(page, 'counter');
   for (const [title, genre, is_read, rating] of [

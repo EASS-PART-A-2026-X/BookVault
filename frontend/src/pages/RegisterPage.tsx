@@ -1,5 +1,5 @@
 import { useRef, useState, type FormEvent, type ReactNode } from 'react';
-import { Link, useNavigate, useSearchParams } from 'react-router';
+import { Link, useSearchParams } from 'react-router';
 import { ApiError, ValidationError, register } from '../api/books';
 import { useAuth } from '../auth/context';
 import { safeNext } from '../auth/next';
@@ -28,7 +28,6 @@ const EMPTY: RegisterValues = {
 export function RegisterPage() {
   const { setUser } = useAuth();
   const toast = useToast();
-  const navigate = useNavigate();
   const [params] = useSearchParams();
   const next = safeNext(params.get('next'));
 
@@ -77,9 +76,8 @@ export function RegisterPage() {
         password: values.password,
         display_name: values.display_name.trim() || undefined,
       });
-      setUser(user);
+      setUser(user); // PublicOnly then opens the right page
       toast.success(`Welcome to Book Vault, ${user.display_name}!`);
-      navigate(next, { replace: true });
     } catch (error) {
       if (error instanceof ApiError && error.status === 409) {
         // The backend says which one is taken.

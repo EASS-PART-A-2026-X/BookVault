@@ -91,7 +91,8 @@ e2e/                  book-flow.spec.ts (7-step flow + account privacy), social.
   `useBookFilters`; parse defensively and normalise like the backend.
 - **Auth:** pages that need a user go under `<RequireAuth>` in `App.tsx`; login/register
   under `<PublicOnly>`. Read the user with `useAuth()`. Never store tokens in JS — the
-  cookie is httpOnly. While the session check is loading or failed, show neither logged-in
+  cookie is httpOnly. After a login only `PublicOnly` redirects:
+  to `?next=`, or home after a logout or when someone else logs in. While the session check is loading or failed, show neither logged-in
   nor logged-out UI.
 - **AI search errors** go through `describeAiError()`: unlike other
   endpoints, `/ai/search` sends its own JSON 429/502/503/504 (search limit, provider error, not configured,

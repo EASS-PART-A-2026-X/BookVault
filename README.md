@@ -36,7 +36,7 @@ EX2 [docs/proof/ex2/PROOF-EX2.md](docs/proof/ex2/PROOF-EX2.md), EX1
 | 2 | Pydantic AI functionality | [`ai-service/app/agent.py`](ai-service/app/agent.py): typed `output_type=SearchPlan`, the `list_my_tropes` tool that reads the reader's data through the backend, an output validator with `ModelRetry`, a timeout, a usage cap, and search limits per reader and for everyone ([`limits.py`](ai-service/app/limits.py)). Every error maps to a clear status: [error table](ai-service/README.md#post-search). Provider and key come only from env; the `fake` model works offline. | The **Ask** page |
 | 3 | Docker Compose | [`docker-compose.yml`](docker-compose.yml): healthchecks, `depends_on` with `service_healthy` and `service_completed_successfully`, a named volume, and networks that let only the backend reach the AI service | `docker compose up --build -d --wait` |
 | 4 | Persistent data initialization | [`book-vault/app/seed.py`](book-vault/app/seed.py): an idempotent one-shot `seed` job (3 readers, 20 books), only into an empty database, in one transaction, no hard-coded password | `docker compose logs seed` |
-| 5 | Automated tests and failure tests | Backend 353 tests (99% coverage), AI service 123 (100% coverage, `TestModel` / `FunctionModel`, no key), frontend 212 Vitest and 13 Playwright e2e. Failure tests cover database down, provider error, timeout, invalid input, missing or invalid env and bad model output: [`test_failures.py`](book-vault/tests/test_failures.py), [`test_ai.py`](book-vault/tests/test_ai.py), [`test_search_api.py`](ai-service/tests/test_search_api.py), [`test_config.py`](ai-service/tests/test_config.py), and [`scripts/smoke-test.sh`](scripts/smoke-test.sh) on a real stack | [Run all tests](#c-run-all-tests) |
+| 5 | Automated tests and failure tests | Backend 353 tests (99% coverage), AI service 123 (100% coverage, `TestModel` / `FunctionModel`, no key), frontend 215 Vitest and 14 Playwright e2e. Failure tests cover database down, provider error, timeout, invalid input, missing or invalid env and bad model output: [`test_failures.py`](book-vault/tests/test_failures.py), [`test_ai.py`](book-vault/tests/test_ai.py), [`test_search_api.py`](ai-service/tests/test_search_api.py), [`test_config.py`](ai-service/tests/test_config.py), and [`scripts/smoke-test.sh`](scripts/smoke-test.sh) on a real stack | [Run all tests](#c-run-all-tests) |
 | 6 | Basic CI | [`.github/workflows/ci.yml`](.github/workflows/ci.yml): lint and tests for each service, e2e, `docker compose build` and the smoke test. No secrets. | GitHub Actions tab |
 | 7 | AI eval dataset and results | [`eval/dataset.jsonl`](eval/dataset.jsonl) (26 cases), [`eval/run_eval.py`](eval/run_eval.py), [`eval/results.md`](eval/results.md). Claude Haiku returns the right books for **92%** of questions, against 81% for the keyword baseline, with failure examples and conclusions. | `uv run python ../eval/run_eval.py --model fake` |
 | 8 | Live demo | [`docs/deploy.md`](docs/deploy.md): a VM running the same Compose stack, plus [`docker-compose.prod.yml`](docker-compose.prod.yml) (Caddy HTTPS, secure cookie) | The URL above |
@@ -231,7 +231,7 @@ uv run ruff format --check . ../eval
 ```
 
 **Frontend**: lint (ESLint + Prettier), typecheck, and Vitest + React Testing Library
-(212 tests).
+(215 tests).
 
 ```bash
 cd frontend

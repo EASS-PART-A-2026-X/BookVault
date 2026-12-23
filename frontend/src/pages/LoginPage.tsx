@@ -1,5 +1,5 @@
 import { useRef, useState, type FormEvent, type ReactNode } from 'react';
-import { Link, useNavigate, useSearchParams } from 'react-router';
+import { Link, useSearchParams } from 'react-router';
 import { ApiError, login } from '../api/books';
 import { useAuth } from '../auth/context';
 import { safeNext } from '../auth/next';
@@ -13,7 +13,6 @@ import { useToast } from '../toast/context';
 export function LoginPage() {
   const { setUser } = useAuth();
   const toast = useToast();
-  const navigate = useNavigate();
   const [params] = useSearchParams();
   const next = safeNext(params.get('next'));
 
@@ -42,9 +41,8 @@ export function LoginPage() {
     setFormError(null);
     try {
       const user = await login(values);
-      setUser(user);
+      setUser(user); // PublicOnly then opens the right page
       toast.success(`Welcome back, ${user.display_name}.`);
-      navigate(next, { replace: true });
     } catch (error) {
       setFormError(
         error instanceof ApiError && error.status === 401

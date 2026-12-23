@@ -39,20 +39,34 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         if (prev.status === 'authenticated') {
           toast.error('Your session has ended. Please log in again.');
         }
-        return { status: 'anonymous' };
+        // Several requests can fail at once; keep what the first one noted.
+        return prev.status === 'authenticated'
+          ? { status: 'anonymous', endedUserId: prev.user.id }
+          : prev.status === 'anonymous'
+            ? prev
+            : { status: 'anonymous' };
       });
     });
     return () => setUnauthorizedHandler(null);
   }, [toast]);
 
-  const setUser = useCallback((user: User) => setState({ status: 'authenticated', user }), []);
+  const setUser = useCallback((user: User) => {
+    setState((prev) => {
+      const endedUserId = prev.status === 'anonymous' ? prev.endedUserId : undefined;
+      return {
+        status: 'authenticated',
+        user,
+        switched: endedUserId !== undefined && endedUserId !== user.id,
+      };
+    });
+  }, []);
 
   const logout = useCallback(async () => {
     await apiLogout();
-    setState({ status: 'anonymous' });
+    setState({ status: 'anonymous', loggedOut: true });
   }, []);
 
-  const endSession = useCallback(() => setState({ status: 'anonymous' }), []);
+  const endSession = useCallback(() => setState({ status: 'anonymous', loggedOut: true }), []);
 
   const retry = useCallback(() => {
     setState({ status: 'loading' });
