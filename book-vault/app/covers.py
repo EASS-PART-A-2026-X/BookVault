@@ -140,6 +140,9 @@ def same_title(wanted: str, found: str) -> bool:
     if script_of(wanted) == "he":
         # אישה / אשה: Hebrew spells the same word with or without these letters.
         a, b = (re.sub("[יו]", "", x) for x in (a, b))
+    else:
+        # "the fourth wing" / "Fourth Wing": easy to add or forget.
+        a, b = (re.sub("^(the|a|an) (?=.)", "", x) for x in (a, b))
     return bool(a) and a == b
 
 

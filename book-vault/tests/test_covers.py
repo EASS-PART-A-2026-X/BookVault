@@ -132,6 +132,14 @@ def test_spelling_variants_and_a_foreign_author_name_still_match(sites: FakeSite
     assert find(sites, "אישה בורחת מבשורה", "David Grossman")
 
 
+def test_an_extra_or_missing_the_still_matches(sites: FakeSites) -> None:
+    sites.article("en", "Fourth Wing", "2023 novel by Rebecca Yarros")
+    sites.article("en", "The Hobbit", "1937 novel by J. R. R. Tolkien")
+    assert find(sites, "the fourth wing", "rebecca yarros")
+    assert find(sites, "hobbit", "tolkien")
+    assert find(sites, "the wing", "rebecca yarros") is None
+
+
 @pytest.mark.parametrize(
     ("title", "about", "picture"),
     [
