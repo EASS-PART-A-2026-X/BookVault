@@ -107,6 +107,9 @@ data/           runtime SQLite file (gitignored, also the Docker volume at /app/
   and in the `?trope=` filter, so each trope is stored once. Endpoints never assign
   `tropes` with `setattr`; they go through `get_or_create_tropes()`. `GET /tropes` only
   lists tropes used by at least one of the current user's books.
+- **Series.** `book_type` + `series_name` change together: `check_series()` in the schemas keeps
+  "a name exactly when it's a series", and `update_book` clears the old name. Names keep the
+  reader's spelling; the filter and `GET /series` compare them with `same_text()`.
 - **CORS.** Allowed origins come only from `CORS_ORIGINS` (comma-separated, default
   `http://localhost:5173`), parsed by `parse_cors_origins()`. Never use `"*"`. If a new
   endpoint uses a new HTTP method, add it to `allow_methods`.

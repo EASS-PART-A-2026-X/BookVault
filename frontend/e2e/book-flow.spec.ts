@@ -29,6 +29,7 @@ const OTHER = {
   rating: 4,
   is_read: true,
   tropes: ['chosen one', 'slow burn'],
+  book_type: 'standalone',
 };
 
 async function snap(page: Page, name: string) {
@@ -74,6 +75,13 @@ test('add, find, filter, update, reject invalid input and delete a book', async 
     await page.getByLabel('Title').fill(BOOK.title);
     await page.getByLabel('Author').fill(BOOK.author);
     await page.getByLabel('Genre').selectOption(BOOK.genre);
+    // A series needs a name; stand-alone asks nothing more.
+    await page.getByRole('radio', { name: 'Stand-alone' }).check();
+    await expect(page.getByLabel('Series name')).toHaveCount(0);
+    await page.getByRole('radio', { name: 'Part of a series' }).check();
+    await page.getByRole('button', { name: 'Add book' }).click();
+    await expect(page.getByText('Series name is required.')).toBeVisible();
+    await page.getByLabel('Series name').fill('Hainish Cycle');
     await page.getByLabel(/^Review/).fill(BOOK.review);
     const tropeInput = page.getByLabel(/^Tropes/);
     for (const trope of BOOK.tropes) {
@@ -104,6 +112,8 @@ test('add, find, filter, update, reject invalid input and delete a book', async 
     await expect(ours).toContainText(BOOK.author);
     await expect(ours).toContainText(BOOK.genre);
     await expect(ours).toContainText('Unread');
+    await expect(ours).toContainText('Series: Hainish Cycle');
+    await expect(card(page, OTHER.title)).toContainText('Stand-alone');
     await expect(ours.getByRole('img', { name: 'Not rated' })).toBeVisible();
     // Tropes were saved normalised (lower case).
     await expect(ours.getByRole('list', { name: 'Tropes' })).toHaveText(/political intrigue/);
@@ -137,8 +147,19 @@ test('add, find, filter, update, reject invalid input and delete a book', async 
     await expect(page.getByRole('link', { name: OTHER.title, exact: true })).toHaveCount(0);
     await snap(page, '4b-filtered-by-trope');
 
-    // Search by words from the title and the author, then sort.
+    // Stand-alone books, then one series.
     await search.getByLabel('Trope').selectOption('');
+    await search.getByLabel('Series').selectOption('Stand-alone books');
+    await expect(card(page, OTHER.title)).toBeVisible();
+    await expect(card(page, BOOK.title)).toHaveCount(0);
+    await search.getByLabel('Series').selectOption('Hainish Cycle (1)');
+    await expect(page).toHaveURL(/[?&]series=Hainish\+Cycle\b/);
+    await expect(card(page, BOOK.title)).toBeVisible();
+    await expect(card(page, OTHER.title)).toHaveCount(0);
+    await snap(page, '4b2-filtered-by-series');
+    await search.getByLabel('Series').selectOption('All books');
+
+    // Search by words from the title and the author, then sort.
     await search.getByLabel('Search').fill('dune herbert');
     await expect(page).toHaveURL(/[?&]q=dune\+herbert\b/);
     await expect(page.getByText('1 book', { exact: true })).toBeVisible();
@@ -231,6 +252,7 @@ test('warns before adding a book you already have', async ({ page }) => {
   await page.getByLabel('Title').fill('  DUNE ');
   await page.getByLabel('Author').fill('frank herbert');
   await page.getByLabel('Genre').selectOption('Sci-Fi');
+  await page.getByRole('radio', { name: 'Stand-alone' }).check();
   await page.getByRole('button', { name: 'Add book' }).click();
 
   const dialog = page.getByRole('alertdialog', { name: 'You already have this book' });

@@ -19,6 +19,10 @@ export const MAX_RATING = 5;
 export const TROPE_MAX_LENGTH = 50;
 export const MAX_TROPES_PER_BOOK = 20;
 
+/** Stand-alone, or part of a series (BookType, SERIES_MAX_LENGTH in the backend). */
+export type BookType = 'standalone' | 'series';
+export const SERIES_MAX_LENGTH = 100;
+
 /** A stored book (BookRead). Timestamps are UTC but sent without a timezone suffix. */
 export interface Book {
   id: number;
@@ -30,6 +34,10 @@ export interface Book {
   review: string | null;
   /** Normalised by the server: trimmed, single spaces, lower case, sorted. */
   tropes: string[];
+  /** Null when the owner never said (books from before this existed). */
+  book_type: BookType | null;
+  /** Set exactly when book_type is "series". */
+  series_name: string | null;
   /** API path of the cover picture (use coverSrc), or null when there is none. */
   cover_url: string | null;
   /** The server is still looking for one. */
@@ -49,6 +57,9 @@ export interface BookCreate {
   is_read?: boolean;
   review?: string | null;
   tropes?: string[];
+  book_type?: BookType | null;
+  /** Required for a series, null otherwise. */
+  series_name?: string | null;
 }
 
 /**
@@ -64,6 +75,9 @@ export interface BookUpdate {
   review?: string | null;
   /** Replaces the whole list; [] removes all tropes. Never null. */
   tropes?: string[];
+  /** Send both together. */
+  book_type?: BookType | null;
+  series_name?: string | null;
 }
 
 /** Query filters for GET /books. */
@@ -72,6 +86,8 @@ export interface BookFilters {
   is_read?: boolean;
   min_rating?: number;
   trope?: string;
+  book_type?: BookType;
+  series?: string;
   /** Words to find in the title or author. */
   q?: string;
   /** Left out = "oldest" (first added first). */
@@ -95,8 +111,8 @@ export interface ReadingStats {
   ratings: { rating: number; books: number }[];
 }
 
-/** GET /tropes entry. */
-export interface TropeCount {
+/** GET /tropes and GET /series entry. */
+export interface NameCount {
   name: string;
   book_count: number;
 }

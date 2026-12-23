@@ -13,6 +13,8 @@ export function makeBook(overrides: Partial<Book> = {}): Book {
     is_read: false,
     review: null,
     tropes: [],
+    book_type: 'standalone',
+    series_name: null,
     cover_url: null,
     cover_pending: false,
     cover_is_own: false,

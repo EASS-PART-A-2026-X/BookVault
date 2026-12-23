@@ -15,7 +15,7 @@ import type {
   ProfileUpdate,
   ReadingStats,
   RegisterRequest,
-  TropeCount,
+  NameCount,
   User,
   UserSummary,
 } from '../types';
@@ -152,6 +152,8 @@ export function toQueryString(filters: BookFilters = {}): string {
   if (filters.is_read !== undefined) params.set('is_read', String(filters.is_read));
   if (filters.min_rating !== undefined) params.set('min_rating', String(filters.min_rating));
   if (filters.trope) params.set('trope', filters.trope);
+  if (filters.book_type) params.set('book_type', filters.book_type);
+  if (filters.series) params.set('series', filters.series);
   if (filters.q) params.set('q', filters.q);
   if (filters.sort) params.set('sort', filters.sort);
   const query = params.toString();
@@ -192,8 +194,13 @@ export function getStats(signal?: AbortSignal): Promise<ReadingStats> {
 }
 
 /** Tropes used by at least one book, sorted by name. */
-export function listTropes(signal?: AbortSignal): Promise<TropeCount[]> {
-  return request<TropeCount[]>('/tropes', { signal });
+export function listTropes(signal?: AbortSignal): Promise<NameCount[]> {
+  return request<NameCount[]>('/tropes', { signal });
+}
+
+/** Series on your books, with how many books each has. */
+export function listSeries(signal?: AbortSignal): Promise<NameCount[]> {
+  return request<NameCount[]>('/series', { signal });
 }
 
 export function getBook(id: number, signal?: AbortSignal): Promise<Book> {

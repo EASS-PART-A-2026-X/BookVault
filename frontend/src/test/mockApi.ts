@@ -22,6 +22,7 @@ export const mocked = {
   uploadCover: vi.mocked(api.uploadCover),
   removeCover: vi.mocked(api.removeCover),
   listTropes: vi.mocked(api.listTropes),
+  listSeries: vi.mocked(api.listSeries),
   getMe: vi.mocked(api.getMe),
   login: vi.mocked(api.login),
   register: vi.mocked(api.register),
@@ -66,13 +67,14 @@ export const READER = {
 };
 
 /**
- * Reset every API mock and restore the defaults: logged in as "reader", no tropes,
+ * Reset every API mock and restore the defaults: logged in as "reader", no tropes or series,
  * logout succeeds. (vi.resetAllMocks wipes implementations, including these.)
  */
 export function resetApiMocks() {
   vi.resetAllMocks();
   mocked.getMe.mockResolvedValue(READER);
   mocked.listTropes.mockResolvedValue([]);
+  mocked.listSeries.mockResolvedValue([]);
   mocked.findDuplicates.mockResolvedValue([]);
   mocked.logout.mockResolvedValue(undefined);
   mocked.listFollowRequests.mockResolvedValue([]);

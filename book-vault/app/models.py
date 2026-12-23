@@ -179,6 +179,10 @@ class Book(Base):
     )
     rating: Mapped[int | None] = mapped_column(default=None)
     is_read: Mapped[bool] = mapped_column(default=False)
+    # "standalone" or "series"; None for books from before this was asked. series_name is
+    # set exactly when it's "series" (see check_series in schemas.py).
+    book_type: Mapped[str | None] = mapped_column(String(20), default=None)
+    series_name: Mapped[str | None] = mapped_column(String(100), default=None)
     review: Mapped[str | None] = mapped_column(Text, default=None)
     created_at: Mapped[datetime] = mapped_column(default=utcnow)
     # onupdate fires on ORM UPDATEs; the PUT endpoint also sets it explicitly.

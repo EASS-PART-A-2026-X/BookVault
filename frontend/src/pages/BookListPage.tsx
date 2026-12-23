@@ -8,6 +8,7 @@ import { Spinner } from '../components/Spinner';
 import { usePolling } from '../hooks/usePolling';
 import { useBookFilters } from '../hooks/useBookFilters';
 import { useBooks } from '../hooks/useBooks';
+import { useSeries } from '../hooks/useSeries';
 import { useTropes } from '../hooks/useTropes';
 
 const SKELETON_CARDS = 6;
@@ -16,8 +17,9 @@ export function BookListPage() {
   const { filters, apiFilters, setFilters, clearFilters, isFiltered } = useBookFilters();
   const { books, error, loading, reload } = useBooks(apiFilters);
   const { search } = useLocation();
-  // Refresh the trope dropdown whenever the list reloads.
+  // Refresh the trope and series dropdowns whenever the list reloads.
   const tropes = useTropes(books);
+  const series = useSeries(books);
 
   // Covers of new books turn up within a minute; those refreshes stay silent.
   const coversPending = books?.some((book) => book.cover_pending) ?? false;
@@ -44,6 +46,7 @@ export function BookListPage() {
         onClear={clearFilters}
         isFiltered={isFiltered}
         tropes={tropes}
+        series={series}
       />
 
       {error !== undefined && <ErrorBanner error={error} onRetry={reload} retrying={loading} />}
@@ -82,7 +85,7 @@ export function BookListPage() {
             </button>
           }
         >
-          Try a different search, genre, status, minimum rating or trope.
+          Try a different search, genre, status, minimum rating, trope or series.
         </EmptyState>
       )}
 

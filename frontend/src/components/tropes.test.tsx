@@ -29,6 +29,7 @@ async function fillRequired(user: Awaited<ReturnType<typeof renderApp>>['user'])
   await user.type(screen.getByLabelText('Title'), 'Pride and Prejudice');
   await user.type(screen.getByLabelText('Author'), 'Jane Austen');
   await user.selectOptions(screen.getByLabelText('Genre'), 'Romance');
+  await user.click(screen.getByRole('radio', { name: 'Stand-alone' }));
 }
 
 describe('trope input', () => {

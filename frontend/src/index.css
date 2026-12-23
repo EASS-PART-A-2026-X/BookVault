@@ -1479,7 +1479,12 @@ input[type='checkbox'] {
 /* ============================================================== Tropes */
 
 .filters {
-  grid-template-columns: repeat(5, minmax(0, 1fr)) auto;
+  grid-template-columns: repeat(auto-fit, minmax(140px, 1fr));
+}
+
+.filters__clear {
+  grid-column: 1 / -1;
+  justify-self: end;
 }
 
 .filters__search {
@@ -1608,9 +1613,8 @@ a.chip--link:hover {
     grid-template-columns: 1fr 1fr;
   }
 
-  .filters__sort,
   .filters__clear {
-    grid-column: 1 / -1;
+    justify-self: stretch;
   }
 }
 
@@ -2213,4 +2217,57 @@ a.user-menu__name.active {
   .ask-form__row {
     flex-direction: column;
   }
+}
+
+/* Stand-alone / Part of a series: two radio buttons that look like buttons. */
+.choice {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 10px;
+}
+
+.field .choice__option {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  min-height: 44px;
+  padding: 8px;
+  border: 1px solid var(--border-strong);
+  border-radius: 4px;
+  color: var(--text);
+  font-size: 0.95rem;
+  letter-spacing: 0.01em;
+  text-transform: none;
+  text-align: center;
+  cursor: pointer;
+}
+
+.choice__option input {
+  flex: none;
+  width: auto;
+  margin: 0;
+  accent-color: var(--gold);
+}
+
+.choice__option:has(:checked) {
+  border-color: var(--gold);
+  background: rgb(212 178 106 / 10%);
+}
+
+.choice__option:has(:focus-visible) {
+  outline: 2px solid var(--gold);
+  outline-offset: 2px;
+}
+
+.book-card__series,
+.book-series {
+  margin: 0;
+  color: var(--steel-2);
+  font-size: 0.85rem;
+  overflow-wrap: anywhere;
+}
+
+.book-series {
+  margin-top: 8px;
 }

@@ -3,16 +3,22 @@ import { ValidationError } from '../api/books';
 import { addTrope, type BookFormValues } from '../lib/bookForm';
 import { describeError, mapValidationIssues } from '../lib/errors';
 import {
+  FIELD_ORDER,
   firstInvalidField,
   validateBook,
   validateField,
   type FieldErrors,
   type FieldName,
 } from '../lib/validation';
-import { GENRES, isGenre } from '../types';
+import { GENRES, isGenre, type BookType } from '../types';
 import { Spinner } from './Spinner';
 import { StarInput } from './StarRating';
 import { TropeInput } from './TropeInput';
+
+const BOOK_TYPES: [BookType, string][] = [
+  ['standalone', 'Stand-alone'],
+  ['series', 'Part of a series'],
+];
 
 interface Props {
   initialValues: BookFormValues;
@@ -24,6 +30,8 @@ interface Props {
   onCancel?: () => void;
   /** Tropes already used in the vault, suggested while typing. */
   tropeSuggestions?: string[];
+  /** Series already used in the vault. */
+  seriesSuggestions?: string[];
 }
 
 /**
@@ -40,6 +48,7 @@ export function BookForm({
   onSubmit,
   onCancel,
   tropeSuggestions = [],
+  seriesSuggestions = [],
 }: Props) {
   const [values, setValues] = useState(initialValues);
   // A trope typed but not yet added; included on submit so it isn't lost.
@@ -65,7 +74,11 @@ export function BookForm({
 
   function focusField(field: FieldName) {
     const el = formRef.current?.querySelector<HTMLElement>(
-      field === 'rating' ? `[id="${id(field)}"] button` : `[id="${id(field)}"]`,
+      field === 'rating'
+        ? `[id="${id(field)}"] button`
+        : field === 'book_type'
+          ? `[id="${id(field)}"] input`
+          : `[id="${id(field)}"]`,
     );
     el?.focus();
   }
@@ -98,7 +111,7 @@ export function BookForm({
     }
 
     const clientErrors = validateBook(submitted);
-    setTouched({ title: true, author: true, genre: true, tropes: true, rating: true });
+    setTouched(Object.fromEntries(FIELD_ORDER.map((field) => [field, true])));
     setErrors(clientErrors);
     setServerErrors({});
     const first = firstInvalidField(clientErrors);
@@ -246,6 +259,58 @@ export function BookForm({
           </select>
           {fieldError('genre')}
         </div>
+
+        <div className={shown('book_type') ? 'field field--invalid' : 'field'}>
+          <span className="label" id={`${id('book_type')}-label`}>
+            Stand-alone or series
+          </span>
+          <div
+            id={id('book_type')}
+            className="choice"
+            role="radiogroup"
+            aria-labelledby={`${id('book_type')}-label`}
+            aria-required="true"
+            {...a11y('book_type')}
+          >
+            {BOOK_TYPES.map(([type, label]) => (
+              <label key={type} className="choice__option" onMouseDown={keepFocus}>
+                <input
+                  type="radio"
+                  name="book_type"
+                  value={type}
+                  checked={values.book_type === type}
+                  onChange={() => update('book_type', type)}
+                />
+                {label}
+              </label>
+            ))}
+          </div>
+          {fieldError('book_type')}
+        </div>
+
+        {values.book_type === 'series' && (
+          <div className={shown('series_name') ? 'field field--invalid' : 'field'}>
+            <label htmlFor={id('series_name')}>Series name</label>
+            <input
+              id={id('series_name')}
+              name="series_name"
+              value={values.series_name}
+              onChange={(e) => update('series_name', e.target.value)}
+              onBlur={() => blur('series_name')}
+              list={`${id('series_name')}-list`}
+              autoComplete="off"
+              dir="auto"
+              aria-required="true"
+              {...a11y('series_name')}
+            />
+            <datalist id={`${id('series_name')}-list`}>
+              {seriesSuggestions.map((name) => (
+                <option key={name} value={name} />
+              ))}
+            </datalist>
+            {fieldError('series_name')}
+          </div>
+        )}
 
         <div className={shown('tropes') ? 'field field--invalid' : 'field'}>
           <label htmlFor={id('tropes')}>

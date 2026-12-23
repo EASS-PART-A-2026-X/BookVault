@@ -8,6 +8,7 @@ import { ErrorBanner } from '../components/ErrorBanner';
 import { Spinner } from '../components/Spinner';
 import { StarInput } from '../components/StarRating';
 import { useBook } from '../hooks/useBook';
+import { useSeries } from '../hooks/useSeries';
 import { useTropes } from '../hooks/useTropes';
 import { toUpdatePayload, valuesFromBook } from '../lib/bookForm';
 import { isNotFound } from '../lib/errors';
@@ -94,6 +95,7 @@ function BookView({ book, onChange, onGone, backTo }: ViewProps) {
   const toast = useToast();
   const [editing, setEditing] = useState(false);
   const tropes = useTropes(editing);
+  const series = useSeries(editing);
   const [quickSaving, setQuickSaving] = useState<QuickAction | null>(null);
   const [quickError, setQuickError] = useState<unknown>(undefined);
   const [lastQuick, setLastQuick] = useState<{ action: QuickAction; patch: BookUpdate } | null>(
@@ -160,6 +162,20 @@ function BookView({ book, onChange, onGone, backTo }: ViewProps) {
               {book.title}
             </h1>
             <p className="byline">by {book.author}</p>
+            <p className="book-series">
+              {book.book_type === 'series' && book.series_name ? (
+                <>
+                  Part of the series{' '}
+                  <Link to={`/?series=${encodeURIComponent(book.series_name)}`}>
+                    <bdi>{book.series_name}</bdi>
+                  </Link>
+                </>
+              ) : book.book_type === 'standalone' ? (
+                'Stand-alone'
+              ) : (
+                'Stand-alone or series? Choose with Edit.'
+              )}
+            </p>
           </div>
         </div>
         <span className="badge">{book.genre}</span>
@@ -186,6 +202,7 @@ function BookView({ book, onChange, onGone, backTo }: ViewProps) {
             }}
             onCancel={() => setEditing(false)}
             tropeSuggestions={tropes.map((t) => t.name)}
+            seriesSuggestions={series.map((s) => s.name)}
           />
         </div>
       ) : (

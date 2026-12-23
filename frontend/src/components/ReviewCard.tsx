@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { formatDate } from '../lib/format';
 import type { Book } from '../types';
 import { BookCover } from './BookCover';
+import { SeriesLine } from './SeriesLine';
 import { Stars } from './StarRating';
 
 /** A book on a profile: read-only. The review stays folded until you press the arrow. */
@@ -25,6 +26,7 @@ export function ReviewCard({ book }: { book: Book }) {
           <p className="book-card__author" dir="auto">
             {book.author}
           </p>
+          <SeriesLine book={book} />
           {book.tropes.length > 0 && (
             <ul className="chips chips--small" aria-label="Tropes">
               {book.tropes.map((t) => (

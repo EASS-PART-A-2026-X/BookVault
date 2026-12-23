@@ -20,6 +20,7 @@ async function fillValidBook(user: Awaited<ReturnType<typeof renderApp>>['user']
   await user.type(screen.getByLabelText('Title'), 'Dune');
   await user.type(screen.getByLabelText('Author'), 'Frank Herbert');
   await user.selectOptions(screen.getByLabelText('Genre'), 'Sci-Fi');
+  await user.click(screen.getByRole('radio', { name: 'Stand-alone' }));
 }
 
 function errorFor(label: string | RegExp) {

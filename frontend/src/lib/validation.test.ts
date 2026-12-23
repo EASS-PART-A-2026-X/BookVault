@@ -10,6 +10,8 @@ const VALID: BookFormValues = {
   is_read: true,
   review: '',
   tropes: ['slow burn'],
+  book_type: 'series',
+  series_name: 'Dune',
 };
 
 describe('validateBook (mirrors the backend schema)', () => {
@@ -23,6 +25,7 @@ describe('validateBook (mirrors the backend schema)', () => {
       title: 'Title is required.',
       author: 'Author is required.',
       genre: 'Choose a genre.',
+      book_type: 'Choose stand-alone or part of a series.',
     });
   });
 

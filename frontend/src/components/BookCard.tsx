@@ -1,6 +1,7 @@
 import { Link } from 'react-router';
 import type { Book } from '../types';
 import { BookCover } from './BookCover';
+import { SeriesLine } from './SeriesLine';
 import { Stars } from './StarRating';
 
 const MAX_CARD_TROPES = 3;
@@ -30,6 +31,7 @@ export function BookCard({ book, fromSearch }: Props) {
         <p className="book-card__author" dir="auto">
           {book.author}
         </p>
+        <SeriesLine book={book} />
         {book.tropes.length > 0 && (
           <ul className="chips chips--small" aria-label="Tropes">
             {book.tropes.slice(0, MAX_CARD_TROPES).map((trope) => (

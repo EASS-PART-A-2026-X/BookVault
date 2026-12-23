@@ -14,6 +14,8 @@ describe('parseFilters', () => {
       read: 'unread',
       minRating: 3,
       trope: '',
+      bookType: '',
+      series: '',
       q: '',
       sort: 'oldest',
     });
@@ -58,11 +60,13 @@ describe('filtersToParams / toApiFilters', () => {
       read: 'read',
       minRating: 5,
       trope: 'locked room',
+      bookType: '',
+      series: 'Hercule Poirot',
       q: 'agatha',
       sort: 'title',
     } as const;
     expect(filtersToParams(state).toString()).toBe(
-      'genre=Mystery&status=read&min_rating=5&trope=locked+room&q=agatha&sort=title',
+      'genre=Mystery&status=read&min_rating=5&trope=locked+room&series=Hercule+Poirot&q=agatha&sort=title',
     );
     expect(parseFilters(filtersToParams(state))).toEqual(state);
     expect(filtersToParams(EMPTY_FILTERS).toString()).toBe('');
@@ -82,5 +86,20 @@ describe('filtersToParams / toApiFilters', () => {
     expect(hasActiveFilters({ ...EMPTY_FILTERS, minRating: 2 })).toBe(true);
     expect(hasActiveFilters({ ...EMPTY_FILTERS, q: 'emma' })).toBe(true);
     expect(hasActiveFilters({ ...EMPTY_FILTERS, sort: 'title' })).toBe(false); // hides nothing
+  });
+});
+
+describe('stand-alone and series', () => {
+  it('reads the type or one series, and one series wins', () => {
+    const parse = (query: string) => {
+      const { bookType, series } = parseFilters(new URLSearchParams(query));
+      return [bookType, series];
+    };
+    expect(parse('type=standalone')).toEqual(['standalone', '']);
+    expect(parse('type=trilogy')).toEqual(['', '']);
+    expect(parse('type=standalone&series=+The++Empyrean+')).toEqual(['', 'The Empyrean']);
+    expect(parse(`series=${'x'.repeat(101)}`)).toEqual(['', '']);
+    expect(hasActiveFilters({ ...EMPTY_FILTERS, bookType: 'series' })).toBe(true);
+    expect(hasActiveFilters({ ...EMPTY_FILTERS, series: 'Dune' })).toBe(true);
   });
 });

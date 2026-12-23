@@ -341,7 +341,7 @@ def test_migrate_adds_owner_column_and_is_idempotent(tmp_path: Path) -> None:
     from app.database import Base
 
     Base.metadata.create_all(bind=engine)  # what the app's startup does first
-    assert migrate(engine) == ["books.owner_id", "books.cover_key"]
+    assert migrate(engine) == ["books.owner_id", "books.cover_key", "books.book_type"]
     assert "owner_id" in {c["name"] for c in inspect(engine).get_columns("books")}
     assert migrate(engine) == []  # second start: nothing to do
     engine.dispose()

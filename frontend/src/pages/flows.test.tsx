@@ -114,6 +114,7 @@ describe('adding a book you already have', () => {
     await user.type(screen.getByLabelText('Title'), 'dune');
     await user.type(screen.getByLabelText('Author'), 'frank herbert');
     await user.selectOptions(screen.getByLabelText('Genre'), 'Sci-Fi');
+    await user.click(screen.getByRole('radio', { name: 'Stand-alone' }));
     await user.click(screen.getByRole('button', { name: 'Add book' }));
     const dialog = await screen.findByRole('alertdialog', { name: 'You already have this book' });
     expect(mocked.findDuplicates).toHaveBeenCalledWith('dune', 'frank herbert');
@@ -163,6 +164,7 @@ describe('add book', () => {
     await user.type(screen.getByLabelText('Title'), '  Dune ');
     await user.type(screen.getByLabelText('Author'), 'Frank Herbert');
     await user.selectOptions(screen.getByLabelText('Genre'), 'Sci-Fi');
+    await user.click(screen.getByRole('radio', { name: 'Stand-alone' }));
     await user.click(screen.getByRole('button', { name: 'Rate 4 out of 5' }));
     await user.click(screen.getByRole('button', { name: 'Add book' }));
 
@@ -174,6 +176,8 @@ describe('add book', () => {
       is_read: false,
       review: null,
       tropes: [],
+      book_type: 'standalone',
+      series_name: null,
     });
     expect(await screen.findByRole('link', { name: 'Dune' })).toBeInTheDocument();
     expect(screen.getByTestId('location')).toHaveTextContent(/^\/$/);

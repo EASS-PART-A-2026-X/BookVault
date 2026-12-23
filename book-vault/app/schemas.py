@@ -10,6 +10,7 @@ from pydantic import (
     ConfigDict,
     Field,
     StringConstraints,
+    ValidationInfo,
     field_validator,
     model_validator,
 )
@@ -50,6 +51,27 @@ def normalize_tropes(names: list[str]) -> list[str]:
     return list(dict.fromkeys(normalize_trope(name) for name in names))
 
 
+BookType = Literal["standalone", "series"]
+SERIES_MAX_LENGTH = 100
+SeriesName = Annotated[
+    str, StringConstraints(strip_whitespace=True, min_length=1, max_length=SERIES_MAX_LENGTH)
+]
+
+
+def check_series(name: str | None, info: ValidationInfo) -> str | None:
+    """A series needs a name, and only a series has one. Runs on series_name, which comes
+    after book_type, so the error lands on the field to fix."""
+    if "book_type" not in info.data:  # book_type itself is wrong: one error is enough
+        return name
+    if info.data["book_type"] == "series":
+        if name is None:
+            raise ValueError("Series name is required for a book in a series")
+        return " ".join(name.split())
+    if name is not None:
+        raise ValueError('Only a book with book_type "series" has a series name')
+    return None
+
+
 class BookBase(BaseModel):
     title: NonEmptyStr
     author: NonEmptyStr
@@ -60,6 +82,8 @@ class BookBase(BaseModel):
     review: str | None = None
     # Free-form tags, e.g. ["enemies to lovers", "found family"].
     tropes: TropeList = []
+    book_type: BookType | None = None  # None = not said
+    series_name: SeriesName | None = Field(default=None, validate_default=True)
 
 
 class BookCreate(BookBase):
@@ -69,6 +93,8 @@ class BookCreate(BookBase):
     @classmethod
     def clean_tropes(cls, value: list[str]) -> list[str]:
         return normalize_tropes(value)
+
+    _series = field_validator("series_name")(check_series)
 
 
 class BookUpdate(BaseModel):
@@ -85,6 +111,11 @@ class BookUpdate(BaseModel):
     review: str | None = None
     # Replaces the whole list when sent; [] removes all tropes.
     tropes: TropeList | None = None
+    # Sent together: changing book_type also sets or clears the series name.
+    book_type: BookType | None = None
+    series_name: SeriesName | None = Field(default=None, validate_default=True)
+
+    _series = field_validator("series_name")(check_series)
 
     @field_validator("tropes")
     @classmethod
@@ -337,6 +368,13 @@ class ReadingStats(BaseModel):
     favorite_genre: Genre | None
     genres: list[GenreStats]  # most books first; only genres they have
     ratings: list[RatingCount]  # always 5 down to 1
+
+
+class SeriesCount(BaseModel):
+    """One entry of GET /series: a series and how many of your books are in it."""
+
+    name: str
+    book_count: int
 
 
 class TropeCount(BaseModel):

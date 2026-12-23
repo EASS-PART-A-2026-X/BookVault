@@ -23,9 +23,11 @@ from app.database import Base, engine, get_db
 from app.migrations import migrate
 from app.models import Book, Trope, User, book_tropes, utcnow
 from app.schemas import (
+    SERIES_MAX_LENGTH,
     TROPE_MAX_LENGTH,
     BookCreate,
     BookRead,
+    BookType,
     BookUpdate,
     ErrorResponse,
     Genre,
@@ -33,6 +35,7 @@ from app.schemas import (
     HealthResponse,
     RatingCount,
     ReadingStats,
+    SeriesCount,
     TropeCount,
     normalize_trope,
 )
@@ -121,6 +124,17 @@ def same_text(value: str) -> str:
     return " ".join(value.split()).casefold()
 
 
+def series_names(db: Session, user: User) -> dict[str, int]:
+    """Every spelling of the user's series -> how many books have it."""
+    rows = db.execute(
+        select(Book.series_name, func.count())
+        .where(Book.owner_id == user.id, Book.series_name.is_not(None))
+        .group_by(Book.series_name)
+        .order_by(Book.series_name)
+    )
+    return {name: count for name, count in rows if name is not None}
+
+
 def get_book_or_404(db: Session, book_id: int, user: User) -> Book:
     """Fetch one of the user's books, raising 404 if it doesn't exist or isn't theirs.
     Someone else's book is a 404 (not 403), so ids don't reveal other users' books."""
@@ -193,6 +207,15 @@ def list_books(
         max_length=TROPE_MAX_LENGTH,
         description="Only books with this trope (case-insensitive).",
     ),
+    book_type: BookType | None = Query(
+        default=None, description="Only stand-alone books, or only books in a series."
+    ),
+    series: str | None = Query(
+        default=None,
+        min_length=1,
+        max_length=SERIES_MAX_LENGTH,
+        description="Only books in this series (case-insensitive).",
+    ),
     q: str | None = Query(
         default=None,
         max_length=100,
@@ -222,6 +245,12 @@ def list_books(
         query = query.where(Book.rating >= min_rating)
     if trope is not None:
         query = query.where(Book.tropes.any(Trope.name == normalize_trope(trope)))
+    if book_type is not None:
+        query = query.where(Book.book_type == book_type)
+    if series is not None:
+        # Compared in Python: SQLite only ignores case for English letters.
+        spellings = [n for n in series_names(db, user) if same_text(n) == same_text(series)]
+        query = query.where(Book.series_name.in_(spellings))
     return list(db.scalars(query))
 
 
@@ -295,6 +324,21 @@ def list_tropes(
     return [TropeCount(name=name, book_count=count) for name, count in rows]
 
 
+@app.get("/series", response_model=list[SeriesCount], responses=UNAUTHORIZED_RESPONSE)
+def list_series(
+    user: User = Depends(current_user), db: Session = Depends(get_db)
+) -> list[SeriesCount]:
+    """Your series with their book counts, sorted by name. "dune" and "Dune" are one series,
+    shown in the spelling most of its books use."""
+    groups: dict[str, dict[str, int]] = {}
+    for name, count in series_names(db, user).items():
+        groups.setdefault(same_text(name), {})[name] = count
+    return [
+        SeriesCount(name=max(names, key=lambda n: names[n]), book_count=sum(names.values()))
+        for _, names in sorted(groups.items())
+    ]
+
+
 @app.get("/books/{book_id}", response_model=BookRead, responses=NOT_FOUND_RESPONSE)
 def get_book(
     book_id: int, user: User = Depends(current_user), db: Session = Depends(get_db)
@@ -314,6 +358,10 @@ def update_book(
     changes = payload.model_dump(exclude_unset=True)
     if "tropes" in changes:
         book.tropes = get_or_create_tropes(db, changes.pop("tropes"))
+    if "book_type" in changes:
+        changes["series_name"] = payload.series_name
+    else:
+        changes.pop("series_name", None)  # a lone null changes nothing
     for field, value in changes.items():
         setattr(book, field, value)
     # Set explicitly so an empty body `{}` still counts as an update.

@@ -276,7 +276,8 @@ down), then removes it. **CI** runs all of the above on every push.
 | | |
 |---|---|
 | **Book list** | Cards with title, author, genre, read status, star rating and trope chips; responsive down to phone width |
-| **Filters** | Genre, read/unread, minimum rating and trope — combined, and kept in the URL so they survive a refresh |
+| **Stand-alone or series** | Every book is one or the other (a series needs a name, with suggestions from your own series); shown on the cards and the book's page |
+| **Filters** | Genre, read/unread, minimum rating, trope, and stand-alone books or one series — combined, and kept in the URL so they survive a refresh |
 | **Search & sort** | Find books by words in the title or author, and sort by date added, title or rating; kept in the URL like the filters |
 | **Duplicate warning** | Adding a title and author you already have asks first; "Add anyway" for a second copy |
 | **Book covers** | Found by the backend in the language of the title you typed (a Hebrew title gets the Hebrew edition), stored, and shown on every book; a plain cover when there is none. Sources: Wikipedia and Open Library |

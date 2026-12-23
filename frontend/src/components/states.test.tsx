@@ -54,7 +54,13 @@ describe('BookForm while saving', () => {
     const onSubmit = vi.fn(() => new Promise<void>((resolve) => (finish = resolve)));
     render(
       <BookForm
-        initialValues={{ ...EMPTY_FORM, title: 'Dune', author: 'Frank Herbert', genre: 'Sci-Fi' }}
+        initialValues={{
+          ...EMPTY_FORM,
+          title: 'Dune',
+          author: 'Frank Herbert',
+          genre: 'Sci-Fi',
+          book_type: 'standalone',
+        }}
         submitLabel="Add book"
         submittingLabel="Adding…"
         onSubmit={onSubmit}

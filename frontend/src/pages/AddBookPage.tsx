@@ -3,6 +3,7 @@ import { useNavigate } from 'react-router';
 import { createBook, findDuplicates } from '../api/books';
 import { BookForm } from '../components/BookForm';
 import { ConfirmDialog } from '../components/ConfirmDialog';
+import { useSeries } from '../hooks/useSeries';
 import { useTropes } from '../hooks/useTropes';
 import { EMPTY_FORM, toCreatePayload } from '../lib/bookForm';
 import { describeError } from '../lib/errors';
@@ -13,6 +14,7 @@ export function AddBookPage() {
   const navigate = useNavigate();
   const toast = useToast();
   const tropes = useTropes();
+  const series = useSeries();
   // Set while asking "you already have this one, add it anyway?".
   const [duplicate, setDuplicate] = useState<{ existing: Book; payload: BookCreate } | null>(null);
   const [adding, setAdding] = useState(false);
@@ -53,6 +55,7 @@ export function AddBookPage() {
           }}
           onCancel={() => navigate(-1)}
           tropeSuggestions={tropes.map((t) => t.name)}
+          seriesSuggestions={series.map((s) => s.name)}
         />
       </div>
       <ConfirmDialog

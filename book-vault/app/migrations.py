@@ -58,4 +58,11 @@ def migrate(engine: Engine) -> list[str]:
                 )
         applied.append("books.cover_key")
 
+    # v1.2 (series): unknown for existing books until their owner says.
+    if "book_type" not in columns:
+        with engine.begin() as conn:
+            conn.execute(text("ALTER TABLE books ADD COLUMN book_type VARCHAR(20)"))
+            conn.execute(text("ALTER TABLE books ADD COLUMN series_name VARCHAR(100)"))
+        applied.append("books.book_type")
+
     return applied

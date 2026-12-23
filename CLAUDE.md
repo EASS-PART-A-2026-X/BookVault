@@ -87,7 +87,7 @@ e2e/                  book-flow.spec.ts (7-step flow + account privacy), social.
   Pydantic schema. Server 422s are mapped per field with `mapValidationIssues()` and kept
   separate from client errors. Form buttons call `keepFocus` on mousedown (a blur error
   must not shift the button and swallow the click) — keep that on any new form button.
-- **List filters live in the URL** (`genre`, `status`, `min_rating`, `trope`, `q`, `sort`) via
+- **List filters live in the URL** (`genre`, `status`, `min_rating`, `trope`, `type`, `series`, `q`, `sort`) via
   `useBookFilters`; parse defensively and normalise like the backend.
 - **Auth:** pages that need a user go under `<RequireAuth>` in `App.tsx`; login/register
   under `<PublicOnly>`. Read the user with `useAuth()`. Never store tokens in JS — the
@@ -122,7 +122,7 @@ e2e/                  book-flow.spec.ts (7-step flow + account privacy), social.
   `vi.mock('../api/books', async () => (await import('../test/mockApiFactory')).default());`
   then drive the mocks through `mocked` from `src/test/mockApi.ts`.
 - Reset mocks with `resetApiMocks()` (not `vi.resetAllMocks()`): it restores the defaults
-  (logged in as "reader", no tropes, no requests).
+  (logged in as "reader", no tropes or series, no requests).
 - Render full routes with `await renderApp(url)` (MemoryRouter + toasts + auth); it waits
   for the session check. After a redirect, wait with `findBy…`. Assert the URL through the
   `location` test id.

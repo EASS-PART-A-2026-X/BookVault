@@ -1,5 +1,12 @@
 /** Form state for the add/edit book form, and conversion to API payloads. */
-import { normalizeTrope, type Book, type BookCreate, type BookUpdate, type Genre } from '../types';
+import {
+  normalizeTrope,
+  type Book,
+  type BookCreate,
+  type BookType,
+  type BookUpdate,
+  type Genre,
+} from '../types';
 
 export interface BookFormValues {
   title: string;
@@ -9,6 +16,9 @@ export interface BookFormValues {
   is_read: boolean;
   review: string;
   tropes: string[];
+  book_type: BookType | null;
+  /** Kept while "Stand-alone" is chosen, but only sent for a series. */
+  series_name: string;
 }
 
 export const EMPTY_FORM: BookFormValues = {
@@ -19,6 +29,8 @@ export const EMPTY_FORM: BookFormValues = {
   is_read: false,
   review: '',
   tropes: [],
+  book_type: null,
+  series_name: '',
 };
 
 export function valuesFromBook(book: Book): BookFormValues {
@@ -30,6 +42,8 @@ export function valuesFromBook(book: Book): BookFormValues {
     is_read: book.is_read,
     review: book.review ?? '',
     tropes: book.tropes,
+    book_type: book.book_type,
+    series_name: book.series_name ?? '',
   };
 }
 
@@ -47,6 +61,9 @@ export function toCreatePayload(values: BookFormValues): BookCreate {
     is_read: values.is_read,
     review: review === '' ? null : review,
     tropes: [...new Set(values.tropes.map(normalizeTrope).filter(Boolean))],
+    book_type: values.book_type,
+    series_name:
+      values.book_type === 'series' ? values.series_name.trim().replace(/\s+/g, ' ') : null,
   };
 }
 

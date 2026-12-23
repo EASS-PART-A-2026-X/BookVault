@@ -1,5 +1,13 @@
 import { useCallback } from 'react';
-import { GENRES, MAX_RATING, MIN_RATING, isGenre, type BookSort, type TropeCount } from '../types';
+import {
+  GENRES,
+  MAX_RATING,
+  MIN_RATING,
+  isGenre,
+  type BookSort,
+  type BookType,
+  type NameCount,
+} from '../types';
 import type { FilterState, ReadFilter } from '../lib/filters';
 import { SearchBox } from './SearchBox';
 
@@ -9,7 +17,9 @@ interface Props {
   onClear: () => void;
   isFiltered: boolean;
   /** Tropes in use, for the trope dropdown. */
-  tropes: TropeCount[];
+  tropes: NameCount[];
+  /** Series in use, for the series dropdown. */
+  series: NameCount[];
 }
 
 const RATINGS = Array.from({ length: MAX_RATING - MIN_RATING + 1 }, (_, i) => i + MIN_RATING);
@@ -21,13 +31,20 @@ const SORT_LABELS: Record<BookSort, string> = {
   rating: 'Highest rated',
 };
 
-export function Filters({ value, onChange, onClear, isFiltered, tropes }: Props) {
+export function Filters({ value, onChange, onClear, isFiltered, tropes, series }: Props) {
   const setQuery = useCallback((q: string) => onChange({ q }), [onChange]);
   // Keep a trope from the URL selectable even if no book uses it (any more).
   const tropeOptions =
     value.trope && !tropes.some((t) => t.name === value.trope)
       ? [...tropes, { name: value.trope, book_count: 0 }]
       : tropes;
+  // The server ignores capitals in series names, so "?series=dune" selects "Dune".
+  const chosenSeries =
+    series.find((s) => s.name.toLowerCase() === value.series.toLowerCase())?.name ?? value.series;
+  const seriesOptions =
+    chosenSeries && !series.some((s) => s.name === chosenSeries)
+      ? [...series, { name: chosenSeries, book_count: 0 }]
+      : series;
 
   return (
     <form
@@ -99,7 +116,35 @@ export function Filters({ value, onChange, onClear, isFiltered, tropes }: Props)
         </select>
       </div>
 
-      <div className="field filters__sort">
+      <div className="field">
+        <label htmlFor="filter-series">Series</label>
+        <select
+          id="filter-series"
+          value={chosenSeries ? `name:${chosenSeries}` : value.bookType}
+          onChange={({ target }) =>
+            onChange(
+              target.value.startsWith('name:')
+                ? { bookType: '', series: target.value.slice('name:'.length) }
+                : { bookType: target.value as BookType | '', series: '' },
+            )
+          }
+        >
+          <option value="">All books</option>
+          <option value="standalone">Stand-alone books</option>
+          <option value="series">All series</option>
+          {seriesOptions.length > 0 && (
+            <optgroup label="One series">
+              {seriesOptions.map((s) => (
+                <option key={s.name} value={`name:${s.name}`}>
+                  {s.name} ({s.book_count})
+                </option>
+              ))}
+            </optgroup>
+          )}
+        </select>
+      </div>
+
+      <div className="field">
         <label htmlFor="filter-sort">Sort by</label>
         <select
           id="filter-sort"

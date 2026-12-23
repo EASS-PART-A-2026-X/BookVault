@@ -14,7 +14,7 @@ with **uv**, tested with **pytest**, and shipped as a **Docker** image.
   followed at once; private ones need an accepted follow request
 - Full CRUD for books (`/books`)
 - Tag books with free-form **tropes** (e.g. `enemies to lovers`, `found family`)
-- Filter the list by `genre`, `is_read`, `min_rating` and `trope` (filters can be combined)
+- Filter the list by `genre`, `is_read`, `min_rating`, `trope`, `book_type` and `series` (filters can be combined)
 - Input validation with clear `422` errors:
   - `title` and `author` are required and can't be empty or whitespace-only
   - `genre` must be one of: `Fantasy`, `Romance`, `Sci-Fi`, `Thriller`, `Non-Fiction`,
@@ -37,6 +37,8 @@ with **uv**, tested with **pytest**, and shipped as a **Docker** image.
 | `is_read`    | boolean         | Defaults to `false`                            |
 | `review`     | string \| null  | Optional                                       |
 | `tropes`     | list of strings | Optional, default `[]`. Stored normalised: trimmed, single spaces, lower case, no duplicates. Max 20, each 1–50 chars |
+| `book_type`  | string \| null  | `standalone` or `series`; `null` = not said    |
+| `series_name` | string \| null | Required for a series (1–100 characters), otherwise `null` |
 | `created_at` | datetime        | Set on creation (UTC)                          |
 | `updated_at` | datetime        | Refreshed on every update (UTC)                |
 
@@ -55,6 +57,7 @@ with **uv**, tested with **pytest**, and shipped as a **Docker** image.
 | `PUT`    | `/books/{book_id}` | Partially update a book           | `200`   | `404`, `422` |
 | `DELETE` | `/books/{book_id}` | Delete a book                     | `204`   | `404`      |
 | `GET`    | `/tropes`          | Your tropes, with book counts     | `200`   |            |
+| `GET`    | `/series`          | Your series, with book counts     | `200`   |            |
 | `POST`   | `/auth/register`   | Create an account and log in      | `201`   | `409`, `422` |
 | `POST`   | `/auth/login`      | Log in (sets the session cookie)  | `200`   | `401`, `429` (too many wrong passwords) |
 | `POST`   | `/auth/logout`     | Log out (ends the session)        | `204`   |            |
@@ -136,6 +139,8 @@ curl "http://localhost:8000/books?is_read=false"
 curl "http://localhost:8000/books?min_rating=4"          # unrated books are excluded
 curl "http://localhost:8000/books?genre=Sci-Fi&is_read=true&min_rating=4"
 curl "http://localhost:8000/books?trope=enemies%20to%20lovers"   # case-insensitive
+curl "http://localhost:8000/books?book_type=standalone"      # or series
+curl "http://localhost:8000/books?series=earthsea"             # case-insensitive
 curl "http://localhost:8000/books?q=hobbit%20tolkien"          # words in title or author
 curl "http://localhost:8000/books?sort=rating"                  # oldest (default), newest, title, rating
 ```
@@ -182,7 +187,8 @@ curl -X POST http://localhost:8000/auth/login -c cookies.txt -H "Content-Type: a
 
 Send `null` for `rating` or `review` to clear them. `tropes` replaces the whole list
 when sent; send `[]` to remove them all. `title`, `author`, `genre`, `is_read` and
-`tropes` can be left out but can't be set to `null`.
+`tropes` can be left out but can't be set to `null`. Send `book_type` and `series_name`
+together; `{"book_type": "standalone"}` clears the series name.
 
 **Delete a book**
 

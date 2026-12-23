@@ -15,6 +15,7 @@ export default async function mockApiModule() {
     removeCover: vi.fn(),
     // Pages load trope suggestions; default to none so tests needn't care.
     listTropes: vi.fn(async () => []),
+    listSeries: vi.fn(async () => []),
     // Logged in as "reader" unless a test says otherwise.
     getMe: vi.fn(async () => ({
       id: 1,
