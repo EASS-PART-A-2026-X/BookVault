@@ -19,6 +19,7 @@
   --gold: #c9a961;
   --danger: #e5847a;
   --danger-bg: #1d1010;
+  --alert: #d3262f; /* white text on it: 5.1:1 */
   --success: #6fd394;
   --success-bg: #0f1d14;
   --star: #d4b26a;
@@ -1552,20 +1553,26 @@ a.chip--link:hover {
 
 /* ============================================================== Social */
 
+/* Waiting follow requests: a red dot with the number, on the link's upper right corner. */
+.nav-link:has(.nav-badge) {
+  position: relative;
+}
+
 .nav-badge {
-  display: inline-grid;
+  position: absolute;
+  top: -8px;
+  right: -4px;
+  display: grid;
   place-items: center;
-  min-width: 18px;
-  height: 18px;
-  margin-left: 6px;
+  min-width: 19px;
+  height: 19px;
   padding: 0 5px;
   border-radius: 999px;
-  background: var(--gold);
-  color: #0b0b0c;
-  font-size: 0.65rem;
+  background: var(--alert);
+  color: #fff;
+  font-size: 0.7rem;
   font-weight: 700;
   letter-spacing: 0;
-  vertical-align: 1px;
 }
 
 a.user-menu__name {
@@ -1889,19 +1896,13 @@ a.user-menu__name.active {
     letter-spacing: 0.04em;
   }
 
-  /* On the link's corner, so it takes no width. */
-  .nav-link:has(.nav-badge) {
-    position: relative;
-  }
-
   .nav-badge {
-    position: absolute;
     top: -9px;
     right: -2px;
-    min-width: 15px;
-    height: 15px;
-    margin-left: 0;
+    min-width: 16px;
+    height: 16px;
     padding: 0 4px;
+    font-size: 0.65rem;
   }
 
   .user-menu {
