@@ -15,6 +15,8 @@ export interface AuthApi {
   /** After a successful login/register/profile update. */
   setUser: (user: User) => void;
   logout: () => Promise<void>;
+  /** The server already ended it (account deleted): just forget the user here. */
+  endSession: () => void;
   /** Ask the server again (after an error). */
   retry: () => void;
 }

@@ -247,6 +247,7 @@ npm test
 - AI search through the real AI service
 - password reset: the emailed link (written to a file by the test backend), a new password,
   single use, and changing password and email in Settings
+- account: confirming the email on another device, statistics, and deleting the account
 
 One command starts uvicorn on `:8001` with a fresh temporary SQLite file, the AI service
 on `:8101`, and Vite on `:5174`, so it never touches your dev servers or data. It runs
@@ -276,6 +277,7 @@ down), then removes it. **CI** runs all of the above on every push.
 | **Filters** | Genre, read/unread, minimum rating and trope — combined, and kept in the URL so they survive a refresh |
 | **Search & sort** | Find books by words in the title or author, and sort by date added, title or rating; kept in the URL like the filters |
 | **Duplicate warning** | Adding a title and author you already have asks first; "Add anyway" for a second copy |
+| **Reading statistics** | Books read, average rating, favorite genre, and books by genre and by rating |
 | **AI search** | **Ask** in plain English. The AI turns the question into the same filters (shown as chips), returns the matching books, and can open those filters in the list. Clear messages when the AI is off, slow or failing, or a search limit is reached (10 a minute, 100 a day per reader); the rest of the app keeps working. |
 | **Add / edit** | One form for both; tropes as tags with suggestions; quick "mark as read" and star rating on the detail page |
 | **Delete** | Confirmed in an in-app dialog |
@@ -283,6 +285,8 @@ down), then removes it. **CI** runs all of the above on every push.
 | **Accounts** | Sign up, log in, log out; every page needs a login and returns you where you were heading; each reader's books are private to them by default |
 | **Login protection** | After 5 wrong passwords for a username you wait 5 minutes (resetting the password by email unlocks it); every password field has a Show button |
 | **Password reset** | **Forgot your password?** emails a single-use link that expires in 30 minutes, without revealing whether an address has an account. Setting a new password logs out every device. In **Settings**, change your password (other devices are logged out) or your private email. |
+| **Confirm your email** | New accounts get a link by email (24 hours); a reminder with **Send again** stays until it's opened, and nothing is locked meanwhile |
+| **Delete my account** | In Settings: your password, then "are you sure?"; removes the account, its books and its follows for good |
 | **People & profiles** | Search readers by name; profiles show bio, counts and (when allowed) their books as review cards; followers / following lists |
 | **Following** | Public profile → follow instantly. Private → "Request to follow", which they accept or decline from **Requests** (badge in the header; new requests appear within about 10 seconds, no refresh). When they accept, their open profile shows its books by itself. After accepting, you're offered to follow them back. Unfollow, cancel a request, or remove a follower at any time |
 | **Privacy** | In **Settings** choose Private (default, approve each follower) or Public; name, bio and counts are always visible to logged-in readers, books and reviews only as allowed |

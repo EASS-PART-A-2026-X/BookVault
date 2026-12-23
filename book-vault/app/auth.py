@@ -7,6 +7,9 @@ stores its SHA-256 hash. Logging out deletes the session, so the token stops wor
 Password reset: POST /auth/password-reset emails a single-use link (random token, only
 its hash stored, expires after PASSWORD_RESET_MINUTES). The answer never says whether the
 address has an account. Setting the new password ends every session of that account.
+
+Confirming an email works the same way (its own table and links). It's a reminder, not a
+lock: an account with an unconfirmed address can do everything.
 """
 
 import hashlib
@@ -27,16 +30,26 @@ from fastapi import (
     Response,
     status,
 )
-from sqlalchemy import delete, func, select, update
+from sqlalchemy import delete, func, or_, select, update
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
 from app.database import get_db
 from app.login_limit import LoginLimiter
 from app.mailer import Email, Mailer, base_url_from_env, mailer_from_env, send_quietly
-from app.models import AuthSession, Book, PasswordReset, User
+from app.models import (
+    AuthSession,
+    Book,
+    EmailConfirmation,
+    Follow,
+    PasswordReset,
+    User,
+    book_tropes,
+)
 from app.schemas import (
+    AccountDelete,
     EmailChange,
+    EmailConfirm,
     ErrorResponse,
     LoginRequest,
     MessageResponse,
@@ -68,6 +81,8 @@ PASSWORD_RESET_MINUTES = positive_int_env("PASSWORD_RESET_MINUTES", 30)
 # Reset emails per account per hour; more requests get the same answer but no email,
 # so nobody can flood someone's inbox.
 RESET_EMAILS_PER_HOUR = 3
+EMAIL_CONFIRM_HOURS = 24
+CONFIRM_EMAILS_PER_HOUR = 3
 MAILER = mailer_from_env()
 APP_BASE_URL = base_url_from_env()
 
@@ -78,6 +93,11 @@ USERNAME_TAKEN = "Username already taken"
 EMAIL_TAKEN = "Email already in use by another account"
 WRONG_PASSWORD = "Current password is incorrect"
 RESET_INVALID = "This reset link is invalid or has expired. Ask for a new one."
+CONFIRM_INVALID = "This link is invalid or has expired. Send yourself a new one from Settings."
+CONFIRM_SENT = f"We've sent you a link. It works for {EMAIL_CONFIRM_HOURS} hours."
+ALREADY_CONFIRMED = "Your email is already confirmed"
+NO_EMAIL = "Add an email first"
+TOO_MANY_CONFIRM_EMAILS = "We've already sent you a few links. Check your spam, or try in an hour."
 RESET_REQUESTED = (
     "If an account uses that email, we've sent it a link to reset the password. "
     f"The link works for {PASSWORD_RESET_MINUTES} minutes."
@@ -191,6 +211,53 @@ def reset_email(user: User, token: str) -> Email:
     return Email(to=user.email or "", subject="Reset your Book Vault password", body=body)
 
 
+def confirmation_email(user: User, token: str) -> Email:
+    link = f"{APP_BASE_URL}/confirm-email?token={token}"
+    body = (
+        f"Hi {user.display_name},\n\n"
+        f'This address was added to the Book Vault account "{user.username}". Open this link '
+        f"within {EMAIL_CONFIRM_HOURS} hours to confirm it's yours:\n\n{link}\n\n"
+        "If that wasn't you, ignore this email.\n"
+    )
+    return Email(to=user.email or "", subject="Confirm your Book Vault email", body=body)
+
+
+def _send_confirmation(
+    db: Session, user: User, background: BackgroundTasks, mailer: Mailer
+) -> bool:
+    """Email a link to the user's current address (after the response). False if they've had
+    too many in the last hour; changing the address doesn't reset that count, so an account
+    can't be used to flood strangers."""
+    now = _now()
+    recent = db.scalar(
+        select(func.count(EmailConfirmation.id)).where(
+            EmailConfirmation.user_id == user.id,
+            EmailConfirmation.created_at > now - timedelta(hours=1),
+        )
+    )
+    if (recent or 0) >= CONFIRM_EMAILS_PER_HOUR:
+        logger.info("confirmation email limit reached for user %s", user.id)
+        return False
+    db.execute(
+        delete(EmailConfirmation).where(
+            EmailConfirmation.user_id == user.id, EmailConfirmation.expires_at <= now
+        )
+    )
+    token = secrets.token_urlsafe(32)
+    db.add(
+        EmailConfirmation(
+            token_hash=_token_hash(token),
+            user_id=user.id,
+            email=user.email,
+            created_at=now,
+            expires_at=now + timedelta(hours=EMAIL_CONFIRM_HOURS),
+        )
+    )
+    db.commit()
+    background.add_task(send_quietly, mailer, confirmation_email(user, token))
+    return True
+
+
 BAD_REQUEST_RESPONSE = {status.HTTP_400_BAD_REQUEST: {"model": ErrorResponse}}
 CONFLICT_RESPONSE = {status.HTTP_409_CONFLICT: {"model": ErrorResponse}}
 
@@ -203,8 +270,14 @@ router = APIRouter(prefix="/auth", tags=["auth"])
     status_code=status.HTTP_201_CREATED,
     responses=CONFLICT_RESPONSE,
 )
-def register(payload: RegisterRequest, response: Response, db: Session = Depends(get_db)) -> User:
-    """Create an account and log it in."""
+def register(
+    payload: RegisterRequest,
+    response: Response,
+    background: BackgroundTasks,
+    db: Session = Depends(get_db),
+    mailer: Mailer = Depends(get_mailer),
+) -> User:
+    """Create an account, log it in, and email a link to confirm the address."""
     if db.scalar(select(User).where(User.username == payload.username)) is not None:
         raise HTTPException(status_code=status.HTTP_409_CONFLICT, detail=USERNAME_TAKEN)
     if _email_taken(db, payload.email):
@@ -230,6 +303,7 @@ def register(payload: RegisterRequest, response: Response, db: Session = Depends
     db.commit()
     db.refresh(user)
     start_session(db, user, response)
+    _send_confirmation(db, user, background, mailer)
     return user
 
 
@@ -323,16 +397,22 @@ def change_password(
 )
 def change_email(
     payload: EmailChange,
+    background: BackgroundTasks,
     user: User = Depends(current_user),
     db: Session = Depends(get_db),
+    mailer: Mailer = Depends(get_mailer),
 ) -> User:
     """Set or change the (private) email that reset links go to. Needs your password,
-    so a stolen session can't redirect reset emails. Cancels pending reset links."""
+    so a stolen session can't redirect reset emails. Cancels pending reset links, and
+    emails a link to confirm a new address."""
     if not verify_password(user.password_hash, payload.current_password):
         raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail=WRONG_PASSWORD)
     if _email_taken(db, payload.email, user):
         raise HTTPException(status_code=status.HTTP_409_CONFLICT, detail=EMAIL_TAKEN)
+    is_new = user.email != payload.email
     user.email = payload.email
+    if is_new:
+        user.email_verified = False
     try:
         db.flush()
     except IntegrityError:
@@ -341,8 +421,88 @@ def change_email(
         raise HTTPException(status_code=status.HTTP_409_CONFLICT, detail=EMAIL_TAKEN) from None
     db.execute(delete(PasswordReset).where(PasswordReset.user_id == user.id))
     db.commit()
+    if is_new:
+        _send_confirmation(db, user, background, mailer)
     db.refresh(user)
     return user
+
+
+@router.post(
+    "/email/confirmation",
+    response_model=MessageResponse,
+    status_code=status.HTTP_202_ACCEPTED,
+    responses={
+        **BAD_REQUEST_RESPONSE,
+        **CONFLICT_RESPONSE,
+        **UNAUTHORIZED_RESPONSE,
+        status.HTTP_429_TOO_MANY_REQUESTS: {"model": ErrorResponse},
+    },
+)
+def resend_confirmation(
+    background: BackgroundTasks,
+    user: User = Depends(current_user),
+    db: Session = Depends(get_db),
+    mailer: Mailer = Depends(get_mailer),
+) -> MessageResponse:
+    """Send the "confirm your email" link again."""
+    if user.email is None:
+        raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail=NO_EMAIL)
+    if user.email_verified:
+        raise HTTPException(status_code=status.HTTP_409_CONFLICT, detail=ALREADY_CONFIRMED)
+    if not _send_confirmation(db, user, background, mailer):
+        raise HTTPException(
+            status_code=status.HTTP_429_TOO_MANY_REQUESTS, detail=TOO_MANY_CONFIRM_EMAILS
+        )
+    return MessageResponse(detail=CONFIRM_SENT)
+
+
+@router.post(
+    "/email/confirm",
+    status_code=status.HTTP_204_NO_CONTENT,
+    responses=BAD_REQUEST_RESPONSE,
+)
+def confirm_email(payload: EmailConfirm, db: Session = Depends(get_db)) -> Response:
+    """Confirm the address with the token from the emailed link. Needs no login, so it can
+    be opened on another device. Opening it again is fine until it expires."""
+    link = db.scalar(
+        select(EmailConfirmation).where(EmailConfirmation.token_hash == _token_hash(payload.token))
+    )
+    if link is None or link.expires_at <= _now() or link.email != link.user.email:
+        raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail=CONFIRM_INVALID)
+    link.user.email_verified = True
+    db.commit()
+    return Response(status_code=status.HTTP_204_NO_CONTENT)
+
+
+@router.post(
+    "/delete-account",
+    status_code=status.HTTP_204_NO_CONTENT,
+    responses={**BAD_REQUEST_RESPONSE, **UNAUTHORIZED_RESPONSE},
+)
+def delete_account(
+    payload: AccountDelete,
+    user: User = Depends(current_user),
+    db: Session = Depends(get_db),
+) -> Response:
+    """Delete your account and everything that belongs to it, for good."""
+    if not verify_password(user.password_hash, payload.current_password):
+        raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail=WRONG_PASSWORD)
+    # Row by row on purpose: SQLite ignores ON DELETE CASCADE unless it's switched on, and
+    # it can give a deleted user's id to the next account, which would inherit leftovers.
+    own_books = select(Book.id).where(Book.owner_id == user.id)
+    db.execute(delete(book_tropes).where(book_tropes.c.book_id.in_(own_books)))
+    db.execute(delete(Book).where(Book.owner_id == user.id))
+    db.execute(
+        delete(Follow).where(or_(Follow.follower_id == user.id, Follow.followee_id == user.id))
+    )
+    db.execute(delete(PasswordReset).where(PasswordReset.user_id == user.id))
+    db.execute(delete(EmailConfirmation).where(EmailConfirmation.user_id == user.id))
+    _end_sessions(db, user)
+    db.execute(delete(User).where(User.id == user.id))
+    db.commit()
+    response = Response(status_code=status.HTTP_204_NO_CONTENT)
+    response.delete_cookie(SESSION_COOKIE, path="/")
+    return response
 
 
 @router.post(
@@ -410,6 +570,7 @@ def confirm_password_reset(
     user = reset.user
     user.password_hash = hash_password(payload.new_password)
     limiter.forget(user.username)
+    user.email_verified = True  # the link reached them; changing the email cancels it
     _end_sessions(db, user)
     db.execute(delete(PasswordReset).where(PasswordReset.user_id == user.id))
     db.commit()

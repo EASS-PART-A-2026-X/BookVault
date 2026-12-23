@@ -26,7 +26,7 @@ Never edit `uv.lock` by hand. Change dependencies with `uv add` / `uv remove`.
 app/
   main.py       FastAPI app, lifespan (create_all + migrate), CORS, book/trope endpoints, GET /health
   auth.py       accounts + sessions: Argon2 hashing, cookie sessions, current_user dependency,
-                /auth/register|login|logout|me, /auth/password, /auth/email,
+                /auth/register|login|logout|me, /auth/password, /auth/email (+ /confirmation, /confirm), /auth/delete-account,
                 /auth/password-reset (+ /confirm): emailed single-use links, hashed tokens
   login_limit.py  LoginLimiter: 5 wrong passwords per username + address, then a 5 minute
                 wait (429); in memory; get_login_limiter() is a dependency for tests
@@ -47,6 +47,7 @@ tests/
                 `make_client("alice")` = another logged-in user, `anon_client` = logged out
   test_auth.py  accounts, sessions, ownership, migrations
   test_password_reset.py  emails on accounts, reset by email, change password / email
+  test_account.py  email confirmation, account deletion (checks every table), statistics
   test_login_limit.py  the wrong-password limit, with a fake clock
   test_mailer.py mail backends and their settings (no real email)
   test_social.py search, profiles, follow / requests, visibility
@@ -115,3 +116,5 @@ data/           runtime SQLite file (gitignored, also the Docker volume at /app/
   uv run pytest -v
   uv run ruff check .
   ```
+- A new table that points at `users` must also be cleared in `delete_account` (SQLite doesn't
+  cascade here, and can reuse a deleted id); `test_account.py` fails if one is forgotten.

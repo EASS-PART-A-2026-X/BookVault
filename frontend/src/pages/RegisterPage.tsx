@@ -136,7 +136,7 @@ export function RegisterPage() {
             {...field('email')}
             label="Email"
             type="email"
-            hint="Private: only used to send you a link if you forget your password."
+            hint="Private: used to confirm it’s you and to reset a forgotten password."
             autoComplete="email"
             maxLength={EMAIL_MAX_LENGTH}
             required

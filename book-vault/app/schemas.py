@@ -173,7 +173,7 @@ Email = Annotated[
 
 class RegisterRequest(BaseModel):
     """POST /auth/register. Display name defaults to the username. The email is private:
-    it's only used to send password reset links."""
+    it's only used for confirmation and password reset links."""
 
     username: Username
     email: Email
@@ -200,6 +200,7 @@ class UserRead(BaseModel):
     is_public: bool
     # Only ever returned to its owner. None for accounts made before emails existed.
     email: str | None
+    email_verified: bool
     created_at: datetime
 
 
@@ -229,6 +230,18 @@ class EmailChange(BaseModel):
     reset emails and take over the account."""
 
     email: Email
+    current_password: str
+
+
+class EmailConfirm(BaseModel):
+    """POST /auth/email/confirm: the token from the emailed link."""
+
+    token: Annotated[str, StringConstraints(min_length=1, max_length=200)]
+
+
+class AccountDelete(BaseModel):
+    """POST /auth/delete-account: needs the password, because it can't be undone."""
+
     current_password: str
 
 
@@ -296,6 +309,30 @@ class FollowRequestRead(UserSummary):
     the person asking, so the UI can offer to follow them back."""
 
     requested_at: datetime
+
+
+class GenreStats(BaseModel):
+    genre: Genre
+    books: int
+    read: int
+
+
+class RatingCount(BaseModel):
+    rating: int
+    books: int
+
+
+class ReadingStats(BaseModel):
+    """GET /books/stats: the reader's own vault in numbers."""
+
+    books: int
+    read: int
+    # Of the rated books; None when nothing is rated.
+    average_rating: float | None
+    # The genre with the most read books (then the better rated one); None before the first.
+    favorite_genre: Genre | None
+    genres: list[GenreStats]  # most books first; only genres they have
+    ratings: list[RatingCount]  # always 5 down to 1
 
 
 class TropeCount(BaseModel):

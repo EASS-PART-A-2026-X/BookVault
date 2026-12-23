@@ -29,8 +29,9 @@ interface SentEmail {
   body: string;
 }
 
-/** The newest email the backend "sent" to this address (EMAIL_BACKEND=file). Waits for it. */
-export async function latestEmailTo(address: string): Promise<SentEmail> {
+/** The newest email the backend "sent" to this address (EMAIL_BACKEND=file), optionally
+ * with this subject. Waits for it. */
+export async function latestEmailTo(address: string, subject?: string): Promise<SentEmail> {
   let found: SentEmail | undefined;
   await expect
     .poll(
@@ -40,7 +41,7 @@ export async function latestEmailTo(address: string): Promise<SentEmail> {
           const email = JSON.parse(
             await readFile(path.join(OUTBOX_DIR, name), 'utf8'),
           ) as SentEmail;
-          if (email.to === address) {
+          if (email.to === address && (!subject || email.subject === subject)) {
             found = email;
             return true;
           }

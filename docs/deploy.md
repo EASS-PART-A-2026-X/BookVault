@@ -123,7 +123,7 @@ Then, in a browser:
 
 ### Email (password reset)
 
-Reset links need real email on the server. Any provider with SMTP works: a transactional
+Reset and "confirm your email" links need real email on the server. Any provider with SMTP works: a transactional
 email service, or your own mailbox's SMTP with an app password. Put its settings in `.env`
 as above. Reset links automatically point at `https://SITE_ADDRESS`.
 

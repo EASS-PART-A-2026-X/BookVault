@@ -56,7 +56,7 @@ src/
   social/             request-count context (header badge)
   types.ts            API types mirroring book-vault/app/schemas.py (GENRES, limits, normalizeTrope)
   pages/              BookListPage, AddBookPage, BookDetailPage, NotFoundPage, LoginPage,
-                      RegisterPage, ForgotPasswordPage, ResetPasswordPage (emailed link),
+                      RegisterPage, ForgotPasswordPage, ResetPasswordPage and ConfirmEmailPage (emailed links), StatsPage,
                       PeoplePage, ProfilePage, RequestsPage, SettingsPage (profile, email, password),
                       AskPage (AI search via askVault -> /api/ai/search)
   components/         BookForm, TropeInput, Filters, SearchBox, BookCard, ReviewCard, StarRating,
@@ -71,7 +71,8 @@ src/
   test/               setup, fixtures (makeBook), renderApp, mockApi / mockApiFactory
 e2e/                  book-flow.spec.ts (7-step flow + account privacy), social.spec.ts
                       (three readers in separate browser contexts), ai-search.spec.ts
-                      (AI search through the real AI service), password-reset.spec.ts (emailed
+                      (AI search through the real AI service), account.spec.ts (confirm email,
+                      statistics, delete account), password-reset.spec.ts (emailed
                       link via EMAIL_BACKEND=file + latestEmailTo), helpers.ts, env.ts
 ```
 
@@ -99,6 +100,8 @@ e2e/                  book-flow.spec.ts (7-step flow + account privacy), social.
   pages never reveal whether an address has an account. Wrong current password is a 400
   (not 401, which would end the session). `/reset-password` is outside the auth guards so
   the emailed link works in any browser; it drops `?token=` from the URL after reading it.
+- **Confirm your email** is a reminder (`ConfirmEmailNotice`), never a lock. The page asks for a
+  click because mail scanners open links by themselves.
 - **Social visibility is the server's call** (`can_view_books`); the UI only reflects
   `can_view_books` / `follow_status` from the API and treats 403 as "private".
 - **New data views** use `useResource(key, fetcher)` instead of hand-rolled effects.

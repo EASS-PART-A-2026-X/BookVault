@@ -8,6 +8,8 @@ import {
   updateProfile,
 } from '../api/books';
 import { useAuth } from '../auth/context';
+import { ConfirmEmailNotice } from '../components/ConfirmEmailNotice';
+import { DeleteAccountSection } from '../components/DeleteAccountSection';
 import { TextField } from '../components/TextField';
 import { validateEmail, validateNewPassword } from '../lib/authValidation';
 import { describeError, mapIssuesToFields } from '../lib/errors';
@@ -183,6 +185,7 @@ export function SettingsPage() {
 
       <EmailSection user={user} onSaved={setUser} />
       <PasswordSection />
+      <DeleteAccountSection username={user.username} />
     </section>
   );
 }
@@ -220,7 +223,11 @@ function EmailSection({ user, onSaved }: { user: User; onSaved: (user: User) => 
       onSaved(updated);
       setEmail(updated.email ?? '');
       setPassword('');
-      toast.success('Email saved. Reset links will go there.');
+      toast.success(
+        updated.email_verified
+          ? 'Email saved.'
+          : 'Email saved. Open the link we sent there to confirm it.',
+      );
     } catch (error) {
       if (error instanceof ApiError && error.status === 400) {
         setErrors({ current_password: 'That’s not your current password.' });
@@ -248,6 +255,7 @@ function EmailSection({ user, onSaved }: { user: User; onSaved: (user: User) => 
           Your account has no email yet, so you can’t reset a forgotten password. Add one below.
         </div>
       )}
+      <ConfirmEmailNotice />
       <form
         className="book-form"
         onSubmit={handleSubmit}
@@ -267,7 +275,7 @@ function EmailSection({ user, onSaved }: { user: User; onSaved: (user: User) => 
             value={email}
             onChange={setEmail}
             error={errors.email}
-            hint="Private: only used to send you a password reset link."
+            hint="Private: used to confirm it’s you and to reset a forgotten password."
             autoComplete="email"
             maxLength={EMAIL_MAX_LENGTH}
           />

@@ -49,7 +49,7 @@ key.
 | `DEMO_PASSWORD` | random | seed | Password for `demo`, `mira` and `theo`, 8–128 characters. If empty, a random one is printed once in `docker compose logs seed`. |
 | `SEED_DEMO_DATA` | `true` | seed | `false` = start with an empty vault |
 | `FRONTEND_PORT` | `8080` | frontend | Host port |
-| `EMAIL_BACKEND` | `console` | backend | How password reset emails go out. `console` writes them to `docker compose logs backend` (your machine only). `smtp` sends real email. |
+| `EMAIL_BACKEND` | `console` | backend | How password reset and confirmation emails go out. `console` writes them to `docker compose logs backend` (your machine only). `smtp` sends real email. |
 | `SMTP_HOST`, `SMTP_PORT`, `SMTP_USERNAME`, `SMTP_PASSWORD`, `SMTP_STARTTLS`, `SMTP_FROM` | `587`, STARTTLS on | backend | Your email provider's SMTP settings, for `EMAIL_BACKEND=smtp` |
 | `APP_BASE_URL` | `http://localhost:${FRONTEND_PORT}` | backend | Where reset links point. The live-demo override sets `https://${SITE_ADDRESS}`. |
 | `PASSWORD_RESET_MINUTES` | `30` | backend | How long a reset link works |

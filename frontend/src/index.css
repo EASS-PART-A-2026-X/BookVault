@@ -521,6 +521,10 @@ input[type='checkbox'] {
   border-color: color-mix(in srgb, var(--danger) 35%, transparent);
 }
 
+.settings-note {
+  margin: 0 0 16px;
+}
+
 .settings-heading {
   font-size: 1.1rem;
   margin: 0 0 12px;
@@ -668,6 +672,108 @@ input[type='checkbox'] {
   padding: 48px 0;
   display: flex;
   justify-content: center;
+}
+
+.confirm-notice {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin-bottom: 16px;
+  color: var(--text);
+}
+
+.confirm-notice > span {
+  flex: 1 1 220px;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+/* ---------------------------------------------------------- Statistics */
+
+.stat-tiles {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(130px, 1fr));
+  gap: 16px;
+  margin: 0 0 16px;
+}
+
+/* The grids space these cards themselves. */
+.stat-tiles > .card,
+.stat-charts > .card {
+  margin: 0;
+}
+
+.stat-tile dt {
+  color: var(--muted);
+  font-size: 0.85rem;
+}
+
+.stat-tile dd {
+  margin: 0;
+}
+
+.stat-tile__value {
+  font-size: clamp(1.3rem, 5vw, 1.75rem);
+  font-weight: 600;
+}
+
+.stat-charts {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 340px), 1fr));
+  gap: 16px;
+  align-items: start;
+}
+
+.bar-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-variant-numeric: tabular-nums;
+}
+
+.bar-table caption {
+  text-align: left;
+  font-family: var(--font-serif);
+  font-size: 1.1rem;
+  margin-bottom: 8px;
+}
+
+.bar-table th,
+.bar-table td {
+  padding: 6px 0;
+  text-align: left;
+  font-weight: 400;
+}
+
+.bar-table thead th {
+  color: var(--muted);
+  font-size: 0.8rem;
+}
+
+.bar-table th:first-child {
+  width: 1%;
+  padding-right: 16px;
+  white-space: nowrap;
+}
+
+.bar-table th:nth-child(3),
+.bar-table td:nth-child(3) {
+  width: 3rem;
+  text-align: right;
+}
+
+.bar-table__bar {
+  white-space: nowrap;
+}
+
+.bar {
+  display: inline-block;
+  height: 14px;
+  margin-right: 8px;
+  border-radius: 0 4px 4px 0;
+  background: var(--gold);
+  vertical-align: middle;
 }
 
 .result-count {

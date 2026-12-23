@@ -26,7 +26,10 @@ from app.schemas import (
     BookUpdate,
     ErrorResponse,
     Genre,
+    GenreStats,
     HealthResponse,
+    RatingCount,
+    ReadingStats,
     TropeCount,
     normalize_trope,
 )
@@ -217,6 +220,45 @@ def list_books(
 
 
 # Before /books/{book_id}, which would otherwise read "duplicates" as an id.
+@app.get("/books/stats", response_model=ReadingStats, responses=UNAUTHORIZED_RESPONSE)
+def reading_stats(
+    user: User = Depends(current_user), db: Session = Depends(get_db)
+) -> ReadingStats:
+    """Your books in numbers: how many, how many read, by genre and by rating."""
+    mine = Book.owner_id == user.id
+    read = func.count().filter(Book.is_read)
+    average = func.avg(Book.rating)
+    by_genre = db.execute(
+        select(Book.genre, func.count(), read, average).where(mine).group_by(Book.genre)
+    ).all()
+    by_rating: dict[int, int] = {
+        rating: count
+        for rating, count in db.execute(
+            select(Book.rating, func.count())
+            .where(mine, Book.rating.is_not(None))
+            .group_by(Book.rating)
+        )
+    }
+    rated = sum(by_rating.values())
+    # Most read first, then better rated, then by name so ties don't jump around.
+    favorites = sorted(
+        (row for row in by_genre if row[2] > 0), key=lambda r: (-r[2], -(r[3] or 0), r[0].value)
+    )
+    return ReadingStats(
+        books=sum(row[1] for row in by_genre),
+        read=sum(row[2] for row in by_genre),
+        average_rating=(
+            round(sum(r * n for r, n in by_rating.items()) / rated, 1) if rated else None
+        ),
+        favorite_genre=favorites[0][0] if favorites else None,
+        genres=[
+            GenreStats(genre=genre, books=books, read=done)
+            for genre, books, done, _ in sorted(by_genre, key=lambda r: (-r[1], r[0].value))
+        ],
+        ratings=[RatingCount(rating=r, books=by_rating.get(r, 0)) for r in range(5, 0, -1)],
+    )
+
+
 @app.get("/books/duplicates", response_model=list[BookRead], responses=UNAUTHORIZED_RESPONSE)
 def find_duplicates(
     title: str = Query(min_length=1, max_length=255),

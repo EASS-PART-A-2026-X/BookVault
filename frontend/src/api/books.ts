@@ -13,6 +13,7 @@ import type {
   LoginRequest,
   Profile,
   ProfileUpdate,
+  ReadingStats,
   RegisterRequest,
   TropeCount,
   User,
@@ -166,6 +167,11 @@ export function findDuplicates(title: string, author: string): Promise<Book[]> {
   return request<Book[]>(`/books/duplicates?${new URLSearchParams({ title, author })}`);
 }
 
+/** Your own books in numbers. */
+export function getStats(signal?: AbortSignal): Promise<ReadingStats> {
+  return request<ReadingStats>('/books/stats', { signal });
+}
+
 /** Tropes used by at least one book, sorted by name. */
 export function listTropes(signal?: AbortSignal): Promise<TropeCount[]> {
   return request<TropeCount[]>('/tropes', { signal });
@@ -235,6 +241,25 @@ export function changeEmail(email: string, currentPassword: string): Promise<Use
   return request<User>(
     '/auth/email',
     jsonInit('PUT', { email, current_password: currentPassword }),
+  );
+}
+
+/** Send the "confirm your email" link again. 409: already confirmed; 429: sent too many. */
+export async function resendConfirmation(): Promise<string> {
+  const body = await request<{ detail: string }>('/auth/email/confirmation', { method: 'POST' });
+  return body.detail;
+}
+
+/** The token from the emailed link; works without being logged in. */
+export async function confirmEmail(token: string): Promise<void> {
+  await request<undefined>('/auth/email/confirm', jsonInit('POST', { token }));
+}
+
+/** Deletes the account and all its books. Wrong password: ApiError 400. */
+export async function deleteAccount(currentPassword: string): Promise<void> {
+  await request<undefined>(
+    '/auth/delete-account',
+    jsonInit('POST', { current_password: currentPassword }),
   );
 }
 

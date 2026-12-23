@@ -169,7 +169,11 @@ describe('settings: email', () => {
   });
 
   it('saves a new email with the current password', async () => {
-    mocked.changeEmail.mockResolvedValue({ ...READER, email: 'new@example.com' });
+    mocked.changeEmail.mockResolvedValue({
+      ...READER,
+      email: 'new@example.com',
+      email_verified: false,
+    });
     const { user } = await renderApp('/settings');
     const section = await screen.findByRole('region', { name: 'Email' });
     const save = within(section).getByRole('button', { name: 'Save email' });
@@ -182,7 +186,12 @@ describe('settings: email', () => {
     await user.click(save);
 
     expect(mocked.changeEmail).toHaveBeenCalledWith('new@example.com', 'my password');
-    expect(await screen.findByText('Email saved. Reset links will go there.')).toBeInTheDocument();
+    expect(
+      await screen.findByText('Email saved. Open the link we sent there to confirm it.'),
+    ).toBeInTheDocument();
+    expect(within(section).getByRole('group', { name: 'Confirm your email' })).toHaveTextContent(
+      'new@example.com',
+    );
     expect(within(section).getByLabelText('Current password')).toHaveValue('');
   });
 

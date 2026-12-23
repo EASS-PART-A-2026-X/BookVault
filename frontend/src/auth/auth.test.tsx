@@ -16,6 +16,7 @@ const GAL: User = {
   bio: '',
   is_public: false,
   email: 'gal@example.com',
+  email_verified: true,
   created_at: '2026-11-24T10:00:00',
 };
 

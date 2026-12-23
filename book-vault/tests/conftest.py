@@ -69,7 +69,9 @@ def anon_client(engine: Engine) -> Generator[TestClient, None, None]:
 
 
 @pytest.fixture
-def make_client(engine: Engine) -> Generator[Callable[[str], TestClient], None, None]:
+def make_client(
+    engine: Engine, outbox: MemoryMailer
+) -> Generator[Callable[[str], TestClient], None, None]:
     """Factory: make_client("alice") registers alice and returns her logged-in client.
     Each client has its own cookie jar, so several users can act in one test."""
     clients: list[TestClient] = []
@@ -83,6 +85,7 @@ def make_client(engine: Engine) -> Generator[Callable[[str], TestClient], None, 
             json={"username": username, "email": email_for(username), "password": password},
         )
         assert response.status_code == 201, response.text
+        outbox.sent.pop()  # the "confirm your email" link; test_account.py checks it
         return test_client
 
     yield _make

@@ -1,5 +1,6 @@
 import { Link, useLocation } from 'react-router';
 import { BookCard } from '../components/BookCard';
+import { ConfirmEmailNotice } from '../components/ConfirmEmailNotice';
 import { EmptyState } from '../components/EmptyState';
 import { ErrorBanner } from '../components/ErrorBanner';
 import { Filters } from '../components/Filters';
@@ -28,6 +29,8 @@ export function BookListPage() {
           Add book
         </Link>
       </div>
+
+      <ConfirmEmailNotice />
 
       <Filters
         value={filters}
@@ -83,6 +86,7 @@ export function BookListPage() {
             <span className="muted" aria-live="polite">
               {books.length} {books.length === 1 ? 'book' : 'books'}
             </span>
+            <Link to="/stats">Your statistics</Link>
             {loading && <Spinner label="Updating…" />}
           </div>
           <ul className="book-grid" aria-label="Books" aria-busy={loading || undefined}>

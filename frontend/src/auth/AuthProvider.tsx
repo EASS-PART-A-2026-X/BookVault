@@ -52,6 +52,8 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     setState({ status: 'anonymous' });
   }, []);
 
+  const endSession = useCallback(() => setState({ status: 'anonymous' }), []);
+
   const retry = useCallback(() => {
     setState({ status: 'loading' });
     setAttempt((n) => n + 1);
@@ -63,9 +65,10 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       user: state.status === 'authenticated' ? state.user : null,
       setUser,
       logout,
+      endSession,
       retry,
     }),
-    [state, setUser, logout, retry],
+    [state, setUser, logout, endSession, retry],
   );
 
   return <AuthContext.Provider value={api}>{children}</AuthContext.Provider>;

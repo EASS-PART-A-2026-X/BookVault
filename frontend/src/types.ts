@@ -77,6 +77,18 @@ export const BOOK_SORTS = ['oldest', 'newest', 'title', 'rating'] as const;
 export type BookSort = (typeof BOOK_SORTS)[number];
 export const SEARCH_MAX_LENGTH = 100;
 
+/** GET /books/stats: your vault in numbers. */
+export interface ReadingStats {
+  books: number;
+  read: number;
+  average_rating: number | null;
+  favorite_genre: Genre | null;
+  /** Most books first; only genres you have. */
+  genres: { genre: Genre; books: number; read: number }[];
+  /** Always 5 down to 1. */
+  ratings: { rating: number; books: number }[];
+}
+
 /** GET /tropes entry. */
 export interface TropeCount {
   name: string;
@@ -116,8 +128,10 @@ export interface User {
   display_name: string;
   bio: string;
   is_public: boolean;
-  /** Private: only for password reset links. null for accounts made before emails. */
+  /** Private: only for confirmation and password reset links. null for accounts made before emails. */
   email: string | null;
+  /** They opened the link we emailed to that address. */
+  email_verified: boolean;
   created_at: string;
 }
 

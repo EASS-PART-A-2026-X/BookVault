@@ -29,6 +29,10 @@ export const mocked = {
   confirmPasswordReset: vi.mocked(api.confirmPasswordReset),
   changePassword: vi.mocked(api.changePassword),
   changeEmail: vi.mocked(api.changeEmail),
+  resendConfirmation: vi.mocked(api.resendConfirmation),
+  confirmEmail: vi.mocked(api.confirmEmail),
+  deleteAccount: vi.mocked(api.deleteAccount),
+  getStats: vi.mocked(api.getStats),
   searchUsers: vi.mocked(api.searchUsers),
   getProfile: vi.mocked(api.getProfile),
   getUserBooks: vi.mocked(api.getUserBooks),
@@ -55,6 +59,7 @@ export const READER = {
   bio: '',
   is_public: false,
   email: 'reader@example.com' as string | null,
+  email_verified: true,
   created_at: '2026-11-24T10:00:00',
 };
 

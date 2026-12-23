@@ -34,4 +34,12 @@ def migrate(engine: Engine) -> list[str]:
             conn.execute(text("CREATE UNIQUE INDEX IF NOT EXISTS ix_users_email ON users (email)"))
         applied.append("users.email")
 
+    # v1.0 (confirm your email): addresses from before this count as not confirmed yet.
+    if "email_verified" not in user_columns:
+        with engine.begin() as conn:
+            conn.execute(
+                text("ALTER TABLE users ADD COLUMN email_verified BOOLEAN NOT NULL DEFAULT 0")
+            )
+        applied.append("users.email_verified")
+
     return applied

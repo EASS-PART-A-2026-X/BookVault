@@ -25,9 +25,11 @@ class User(Base):
     # Private by default: others must request to follow before seeing books.
     is_public: Mapped[bool] = mapped_column(default=False)
     password_hash: Mapped[str] = mapped_column(String(255))
-    # Private; only for password reset links. Stored lower case. NULL for accounts made
+    # Private; only for confirmation and reset links. Lower case. NULL for accounts made
     # before emails existed (SQLite's unique index allows any number of NULLs).
     email: Mapped[str | None] = mapped_column(String(254), unique=True, index=True, default=None)
+    # True once they opened the link we emailed to this address. Changing it starts over.
+    email_verified: Mapped[bool] = mapped_column(default=False)
     created_at: Mapped[datetime] = mapped_column(default=utcnow)
 
 
@@ -55,6 +57,22 @@ class PasswordReset(Base):
     id: Mapped[int] = mapped_column(primary_key=True)
     token_hash: Mapped[str] = mapped_column(String(64), unique=True, index=True)
     user_id: Mapped[int] = mapped_column(ForeignKey("users.id", ondelete="CASCADE"), index=True)
+    created_at: Mapped[datetime]
+    expires_at: Mapped[datetime]
+
+    user: Mapped[User] = relationship(lazy="joined")
+
+
+class EmailConfirmation(Base):
+    """A "confirm your email" link (only a hash of its token). It proves one address, so it
+    does nothing once the account has moved to another one."""
+
+    __tablename__ = "email_confirmations"
+
+    id: Mapped[int] = mapped_column(primary_key=True)
+    token_hash: Mapped[str] = mapped_column(String(64), unique=True, index=True)
+    user_id: Mapped[int] = mapped_column(ForeignKey("users.id", ondelete="CASCADE"), index=True)
+    email: Mapped[str] = mapped_column(String(254))
     created_at: Mapped[datetime]
     expires_at: Mapped[datetime]
 

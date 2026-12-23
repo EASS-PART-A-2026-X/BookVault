@@ -10,6 +10,7 @@ import { AddBookPage } from './pages/AddBookPage';
 import { AskPage } from './pages/AskPage';
 import { BookDetailPage } from './pages/BookDetailPage';
 import { BookListPage } from './pages/BookListPage';
+import { ConfirmEmailPage } from './pages/ConfirmEmailPage';
 import { ForgotPasswordPage } from './pages/ForgotPasswordPage';
 import { LoginPage } from './pages/LoginPage';
 import { NotFoundPage } from './pages/NotFoundPage';
@@ -19,6 +20,7 @@ import { RegisterPage } from './pages/RegisterPage';
 import { ResetPasswordPage } from './pages/ResetPasswordPage';
 import { RequestsPage } from './pages/RequestsPage';
 import { SettingsPage } from './pages/SettingsPage';
+import { StatsPage } from './pages/StatsPage';
 import { useRequestCount } from './social/requestCount';
 import { RequestCountProvider } from './social/RequestCountProvider';
 import { useToast } from './toast/context';
@@ -150,12 +152,14 @@ export function AppRoutes() {
               <Route path="register" element={<RegisterPage />} />
               <Route path="forgot-password" element={<ForgotPasswordPage />} />
             </Route>
-            {/* Not PublicOnly: the emailed link must work even in a logged-in browser. */}
+            {/* Not PublicOnly: the emailed links must work even in a logged-in browser. */}
+            <Route path="confirm-email" element={<ConfirmEmailPage />} />
             <Route path="reset-password" element={<ResetPasswordPage />} />
             <Route element={<RequireAuth />}>
               <Route index element={<BookListPage />} />
               <Route path="books/new" element={<AddBookPage />} />
               <Route path="books/:id" element={<BookDetailPage />} />
+              <Route path="stats" element={<StatsPage />} />
               <Route path="ask" element={<AskPage />} />
               <Route path="people" element={<PeoplePage />} />
               <Route path="u/:username" element={<ProfilePage />} />

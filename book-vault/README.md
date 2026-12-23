@@ -47,6 +47,7 @@ with **uv**, tested with **pytest**, and shipped as a **Docker** image.
 | `POST`   | `/books`           | Create a book                     | `201`   | `422`      |
 | `GET`    | `/books`           | List books (optional filters)     | `200`   | `422`      |
 | `GET`    | `/books/duplicates?title=&author=` | Your books with this title and author | `200` | `422` |
+| `GET`    | `/books/stats`     | Your books in numbers: read, average rating, by genre, by rating | `200` | `401` |
 | `GET`    | `/books/{book_id}` | Get one book                      | `200`   | `404`      |
 | `PUT`    | `/books/{book_id}` | Partially update a book           | `200`   | `404`, `422` |
 | `DELETE` | `/books/{book_id}` | Delete a book                     | `204`   | `404`      |
@@ -57,6 +58,9 @@ with **uv**, tested with **pytest**, and shipped as a **Docker** image.
 | `GET`    | `/auth/me`         | The logged-in account             | `200`   | `401`      |
 | `POST`   | `/auth/password`   | Change password (needs the current one; logs out other devices) | `204` | `400`, `401`, `422` |
 | `PUT`    | `/auth/email`      | Set / change the private email (needs the password) | `200` | `400`, `401`, `409`, `422` |
+| `POST`   | `/auth/email/confirmation` | Send the "confirm your email" link again | `202` | `400`, `401`, `409`, `429` |
+| `POST`   | `/auth/email/confirm` | Confirm the email with the token from the link | `204` | `400`, `422` |
+| `POST`   | `/auth/delete-account` | Delete the account and all its data (needs the password) | `204` | `400`, `401`, `422` |
 | `POST`   | `/auth/password-reset` | Email a reset link (same answer whether or not the email has an account) | `202` | `422` |
 | `POST`   | `/auth/password-reset/confirm` | Set a new password with the emailed token (single use; logs out everywhere) | `204` | `400`, `422` |
 | `PATCH`  | `/users/me`        | Change display name, bio, public/private (going public accepts pending requests) | `200` | `401`, `422` |

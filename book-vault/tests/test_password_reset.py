@@ -317,7 +317,8 @@ def test_change_email_moves_where_reset_links_go(
 
     ask_reset(anon_client, email_for("gal"))
     ask_reset(anon_client, "new@example.com")
-    assert [m.to for m in outbox.sent] == ["gal@example.com", "new@example.com"]
+    resets = [m.to for m in outbox.sent if m.subject.startswith("Reset")]
+    assert resets == ["gal@example.com", "new@example.com"]
 
 
 def test_change_email_needs_the_password(make_client: MakeClient) -> None:

@@ -28,7 +28,7 @@ test('forgot password: email link, new password, old one stops working', async (
 
   let link = '';
   await test.step('3. the email arrives with a link to this app', async () => {
-    const email = await latestEmailTo(emailFor(username));
+    const email = await latestEmailTo(emailFor(username), 'Reset your Book Vault password');
     expect(email.subject).toBe('Reset your Book Vault password');
     expect(email.body).not.toContain(PASSWORD);
     link = email.body.match(/http\S+\/reset-password\?token=[\w-]+/)?.[0] ?? '';
@@ -89,18 +89,24 @@ test('settings: change password and email', async ({ page }) => {
     await expect(page.getByRole('button', { name: 'Log out' })).toBeVisible();
   });
 
-  await test.step('2. change the email; reset links now go there', async () => {
+  await test.step('2. change the email; both kinds of links now go there', async () => {
     const section = page.getByRole('region', { name: 'Email' });
-    await section.getByLabel('Email').fill('tidy.new@example.com');
+    await section.getByRole('textbox', { name: 'Email' }).fill('tidy.new@example.com');
     await section.getByLabel('Current password').fill(NEW_PASSWORD);
     await section.getByRole('button', { name: 'Save email' }).click();
-    await expect(page.getByText('Email saved. Reset links will go there.')).toBeVisible();
+    await expect(
+      page.getByText('Email saved. Open the link we sent there to confirm it.'),
+    ).toBeVisible();
+
+    expect((await latestEmailTo('tidy.new@example.com')).subject).toBe(
+      'Confirm your Book Vault email',
+    );
 
     const response = await page.request.post('/api/auth/password-reset', {
       data: { email: 'tidy.new@example.com' },
     });
     expect(response.status()).toBe(202);
-    const email = await latestEmailTo('tidy.new@example.com');
+    const email = await latestEmailTo('tidy.new@example.com', 'Reset your Book Vault password');
     expect(email.body).toContain(`"${username}"`);
   });
 });
