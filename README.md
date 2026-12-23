@@ -54,6 +54,17 @@ into the main development branch of an official open-source repository with more
 | gal amshalem (@galamshalem) | [encode/django-rest-framework](https://github.com/encode/django-rest-framework) | [BSD-3-Clause](https://github.com/encode/django-rest-framework/blob/main/LICENSE.md) | 30,268 (2026-12-20) | [encode/django-rest-framework#10163](https://github.com/encode/django-rest-framework/pull/10163), opened 2026-12-20 | Fixes the custom router example: with `lookup_field = 'username'` the action must accept `username`, not `pk` | Merged into `main` on 2026-12-21 by @browniebroke: [`9ab5e8d`](https://github.com/encode/django-rest-framework/commit/9ab5e8d5785cb046789851c1636191c1303053e5) |
 | gal amshalem (@galamshalem) | [faker-js/faker](https://github.com/faker-js/faker) | [MIT](https://github.com/faker-js/faker/blob/next/LICENSE) | 15,589 (2026-12-22) | [faker-js/faker#4369](https://github.com/faker-js/faker/pull/4369), opened 2026-12-22 | Updates the contributing guide to name the current build tool, `tsdown`, and fixes the broken link to its config file | Merged into `next` (the default branch) on 2026-12-22 by @xDivisionByZerox: [`292ed4e`](https://github.com/faker-js/faker/commit/292ed4e2e0b400f1b3b15a3812fa35cbb90c0dc6) |
 
+## AI use
+
+- **Tools:** ChatGPT for ideas, Claude Code for building.
+- **Help received:** I like books and wanted my project to be about them. I discussed it
+  with ChatGPT, which suggested a few ideas, and I chose one and took it from there. Claude
+  Code then wrote most of the code, including the tests and documentation. I decided on the
+  social features, the look and design, and the AI search, gave the instructions and
+  approved the changes.
+- **Checks:** I used the app myself and tried its features. Claude Code ran the automated
+  tests while building, and GitHub Actions runs them again on every push.
+
 ## Architecture
 
 ```
