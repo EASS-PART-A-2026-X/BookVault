@@ -1,6 +1,7 @@
 # Live demo: deploy guide
 
-**Live demo:** _not deployed yet: the URL goes here and in the README._
+**Live demo:** <https://68-210-102-212.sslip.io>, since 2026-12-23, on an Azure VM (Ubuntu 24.04, 2 vCPUs,
+4 GB) set up with the steps below.
 
 ## Recommendation: one small Linux VM running the same Docker Compose stack
 
