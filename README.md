@@ -40,7 +40,7 @@ EX2 [docs/proof/ex2/PROOF-EX2.md](docs/proof/ex2/PROOF-EX2.md), EX1
 | 6 | Basic CI | [`.github/workflows/ci.yml`](.github/workflows/ci.yml): lint and tests for each service, e2e, `docker compose build` and the smoke test. No secrets. | GitHub Actions tab |
 | 7 | AI eval dataset and results | [`eval/dataset.jsonl`](eval/dataset.jsonl) (26 cases), [`eval/run_eval.py`](eval/run_eval.py), [`eval/results.md`](eval/results.md). Claude Haiku returns the right books for **92%** of questions, against 81% for the keyword baseline, with failure examples and conclusions. | `uv run python ../eval/run_eval.py --model fake` |
 | 8 | Live demo | [`docs/deploy.md`](docs/deploy.md): a VM running the same Compose stack, plus [`docker-compose.prod.yml`](docker-compose.prod.yml) (Caddy HTTPS, secure cookie) | The URL above |
-| 9 | Video script | [`docs/video-script.md`](docs/video-script.md): about 4:30, 10 shots with timestamps and narration | |
+| 9 | Video script | [`docs/video-script.md`](docs/video-script.md): 5–6 minutes, 7 parts with what to click and what to say | |
 | 10 | Runbook | [`RUNBOOK.md`](RUNBOOK.md): run, health, logs, backup and restore (tested), incidents, key rotation | |
 
 ## Open-source contributions
