@@ -6,8 +6,8 @@ once; private ones need an accepted follow request.
 
 The text files (test and Docker output) were produced on **2026-11-24** on macOS from branch
 `social` (S1 `62aef18`, S2 `400f54e`, plus the S3 changes committed with this file), so their
-test counts are from that day. The **screenshots were retaken on 2026-12-20** and show the
-current app, including AI search and password reset.
+test counts are from that day. The **screenshots were retaken on 2026-12-24** and show the
+current app, including book covers, series, profile pictures, statistics and AI search.
 
 - **Text files** hold exact commands with full, unedited output, each ending in
   `[exit code: N]`. Every exit code is 0.
@@ -15,9 +15,8 @@ current app, including AI search and password reset.
   [`frontend/scripts/capture-proof.mjs`](../../../frontend/scripts/capture-proof.mjs)
   (Playwright + Chromium, 1280×860 at 2×), driving three demo readers (Eleanor, Mira, Theo)
   in separate browser contexts against a **Docker Compose stack**. That stack is a
-  throwaway project (`-p bvproof`, fresh volume), so no real data was touched.
-  Screenshots 27–31 were taken the same way on the same stack, but by a separate one-off
-  script: `capture-proof.mjs` regenerates 01–26 only.
+  throwaway project (`-p bvproof`, fresh volume), so no real data was touched. The readers
+  are made up and their profile pictures are drawings. The script regenerates all 34.
 - The EX2 evidence as submitted is unchanged in [`../ex2/`](../ex2/PROOF-EX2.md).
 
 ## Summary
@@ -34,6 +33,7 @@ current app, including AI search and password reset.
 | Quality gates | [01](01-backend-checks.txt)–[04](04-playwright-e2e.txt) | ✅ 146 pytest (100% coverage) · 122 Vitest · 3 e2e |
 | Password reset, change email and password | Screenshots 27, 31 | ✅ |
 | AI search (EX3) | Screenshots 28–30, with the offline `fake` model | ✅ |
+| Series, statistics, covers, profile pictures | Screenshots 04, 17, 24, 32–34 | ✅ |
 | Docker, persistence, upgrade | [05-docker.txt](05-docker.txt), screenshot 26 | ✅ |
 
 ## Evidence files
@@ -180,6 +180,17 @@ real model are in [`eval/results.md`](../../../eval/results.md).
 **Forgot password:** asks for the account's email and sends a single-use link.
 
 ![Forgot password](27-forgot-password.png)
+
+**Stand-alone or series:** every new book is one or the other, a series needs a name, and the
+list can be filtered by it. Covers are looked up automatically, and readers can upload their own.
+
+| A series needs a name | Filter: all series |
+|---|---|
+| ![Series name required](33-series-name-required.png) | ![Series filter](34-filter-series.png) |
+
+**Statistics:** the reader's own books in numbers.
+
+![Statistics](32-statistics.png)
 
 ## Bugs found and fixed while building this
 

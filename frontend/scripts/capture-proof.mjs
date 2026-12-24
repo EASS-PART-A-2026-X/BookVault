@@ -3,14 +3,14 @@
  * Capture the proof screenshots from a running Docker stack.
  *
  * Use a throwaway Compose project so real data is never touched:
- *   SEED_DEMO_DATA=false FRONTEND_PORT=8090 docker compose -p bvproof up --build -d --wait   # repo root (empty vault)
+ *   SEED_DEMO_DATA=false AI_MODEL=fake FRONTEND_PORT=8090 docker compose -p bvproof up --build -d --wait   # repo root (empty vault)
  *   cd frontend && PROOF_BASE_URL=http://localhost:8090 PROOF_COMPOSE_PROJECT=bvproof \
  *     node scripts/capture-proof.mjs
  *   docker compose -p bvproof down -v                                   # clean up
  *
  * Signs up (or logs in) three demo readers, resets THEIR books and follows, then
  * walks through every screen. It stops and restarts that project's backend container
- * for the "backend down" shot. Output: ../docs/proof/social/*.png (PROOF_OUT to change).
+ * for the "backend down" shot. Book covers come from the internet, so be online. Output: ../docs/proof/social/*.png (PROOF_OUT to change).
  */
 import { execSync } from 'node:child_process';
 import { mkdirSync } from 'node:fs';
@@ -32,6 +32,8 @@ const ELEANOR_BOOKS = [
     title: 'Dune',
     author: 'Frank Herbert',
     genre: 'Sci-Fi',
+    book_type: 'series',
+    series_name: 'Dune',
     rating: 5,
     is_read: true,
     review: 'Politics, ecology and prophecy on a desert planet. A classic for a reason.',
@@ -41,6 +43,7 @@ const ELEANOR_BOOKS = [
     title: 'Pride and Prejudice',
     author: 'Jane Austen',
     genre: 'Romance',
+    book_type: 'standalone',
     rating: 5,
     is_read: true,
     review: 'Sharp, funny and still the template for the genre.',
@@ -50,6 +53,8 @@ const ELEANOR_BOOKS = [
     title: 'The Name of the Wind',
     author: 'Patrick Rothfuss',
     genre: 'Fantasy',
+    book_type: 'series',
+    series_name: 'The Kingkiller Chronicle',
     rating: 4,
     is_read: true,
     tropes: ['chosen one', 'magic school', 'found family'],
@@ -58,6 +63,7 @@ const ELEANOR_BOOKS = [
     title: 'Gone Girl',
     author: 'Gillian Flynn',
     genre: 'Thriller',
+    book_type: 'standalone',
     rating: 4,
     is_read: true,
     tropes: ['unreliable narrator', 'twist ending'],
@@ -66,14 +72,25 @@ const ELEANOR_BOOKS = [
     title: 'The Murder of Roger Ackroyd',
     author: 'Agatha Christie',
     genre: 'Mystery',
+    book_type: 'series',
+    series_name: 'Hercule Poirot',
     is_read: false,
     tropes: ['unreliable narrator', 'village mystery'],
   },
-  { title: 'Sapiens', author: 'Yuval Noah Harari', genre: 'Non-Fiction', rating: 3, is_read: true },
+  {
+    title: 'Sapiens',
+    author: 'Yuval Noah Harari',
+    genre: 'Non-Fiction',
+    book_type: 'standalone',
+    rating: 3,
+    is_read: true,
+  },
   {
     title: 'Wolf Hall',
     author: 'Hilary Mantel',
     genre: 'Historical',
+    book_type: 'series',
+    series_name: 'Thomas Cromwell',
     is_read: false,
     tropes: ['political intrigue', 'court drama'],
   },
@@ -81,6 +98,7 @@ const ELEANOR_BOOKS = [
     title: 'The Hobbit',
     author: 'J.R.R. Tolkien',
     genre: 'Fantasy',
+    book_type: 'standalone',
     rating: 5,
     is_read: true,
     review: 'There and back again.',
@@ -101,6 +119,7 @@ const MIRA_BOOKS = [
     title: 'Piranesi',
     author: 'Susanna Clarke',
     genre: 'Fantasy',
+    book_type: 'standalone',
     rating: 5,
     is_read: true,
     review: 'A house of endless halls and tides. Strange, gentle and unforgettable.',
@@ -112,6 +131,8 @@ const THEO_BOOKS = [
     title: 'The Snowman',
     author: 'Jo Nesbø',
     genre: 'Thriller',
+    book_type: 'series',
+    series_name: 'Harry Hole',
     rating: 4,
     is_read: true,
     review: 'Bleak, twisty, impossible to put down.',
@@ -127,6 +148,15 @@ const THEO_BOOKS = [
   },
 ];
 
+// Drawn profile pictures, so no photo of a real person is used.
+const PICTURES = {
+  eleanor: `<rect width="200" height="200" fill="#26344f"/><circle cx="135" cy="65" r="30" fill="#f2e3b3"/>
+    <path d="M30 150q35-22 70 0q35-22 70 0v-55q-35-22-70 0q-35-22-70 0z" fill="#e9e4da"/>
+    <path d="M100 95v55" stroke="#26344f" stroke-width="4"/>`,
+  mira: `<rect width="200" height="200" fill="#1f4a43"/><path d="M0 200L70 80l45 75 30-45 55 90z" fill="#0f2925"/>
+    <circle cx="140" cy="55" r="20" fill="#e6b95c"/>`,
+};
+
 const browser = await chromium.launch();
 mkdirSync(OUT, { recursive: true });
 
@@ -138,6 +168,7 @@ async function reader(username, displayName, profile) {
     colorScheme: 'dark',
   });
   const page = await context.newPage();
+  page.setDefaultTimeout(10_000);
   const api = async (method, url, body) => {
     const res = await context.request.fetch(`${BASE}/api${url}`, { method, data: body });
     if (!res.ok() && res.status() !== 404)
@@ -156,13 +187,48 @@ async function reader(username, displayName, profile) {
   else if (!reg.ok()) throw new Error(`register ${username} -> ${reg.status()}`);
   await api('PATCH', '/users/me', { display_name: displayName, ...profile });
   for (const book of await api('GET', '/books')) await api('DELETE', `/books/${book.id}`);
+  if (PICTURES[username]) {
+    await page.setContent(
+      `<style>body{margin:0}</style><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 200 200" width="200" height="200">${PICTURES[username]}</svg>`,
+    );
+    const data = await page.locator('svg').screenshot();
+    const res = await context.request.put(`${BASE}/api/users/me/picture`, {
+      data,
+      headers: { 'Content-Type': 'image/png' },
+    });
+    if (!res.ok()) throw new Error(`${username}: picture -> ${res.status()}`);
+  }
   return { username, context, page, api };
+}
+
+/** Wait until the backend has looked up every cover (found or not). */
+async function coversReady({ username, api }) {
+  for (let i = 0; i < 60; i++) {
+    const books = await api('GET', '/books');
+    if (books.every((book) => !book.cover_pending)) {
+      const missing = books.filter((book) => !book.cover_url).map((book) => book.title);
+      console.log(`  ${username}: no cover for ${missing.join(', ') || 'none of the books'}`);
+      return;
+    }
+    await new Promise((done) => setTimeout(done, 1000));
+  }
+  throw new Error(`${username}: covers were still pending after a minute`);
 }
 
 function shotOf(page) {
   return async (name, { fullPage = false } = {}) => {
-    // Park the pointer so nothing shows a hover state, and let fades settle.
+    // Start at the top (the header is sticky), park the pointer so nothing shows a hover
+    // state, and let fades settle.
+    await page.evaluate(() => window.scrollTo(0, 0));
     await page.mouse.move(1, 1);
+    await page.evaluate(() =>
+      Promise.all(
+        [...document.images].map((img) => {
+          img.loading = 'eager';
+          return img.decode().catch(() => {});
+        }),
+      ),
+    );
     await page.waitForTimeout(300);
     await page.screenshot({
       path: path.join(OUT, `${name}.png`),
@@ -200,7 +266,10 @@ try {
   await guestPage.getByLabel('Confirm password').fill('different');
   await guestPage.getByRole('button', { name: 'Create account' }).click();
   await guestPage.getByText('Passwords don’t match.').waitFor();
-  await guestShot('02-register-validation');
+  await guestShot('02-register-validation', { fullPage: true });
+  await guestPage.goto(`${BASE}/forgot-password`);
+  await guestPage.getByRole('heading', { level: 1 }).waitFor();
+  await guestShot('27-forgot-password');
   await guest.close();
 
   const eleanor = await reader('eleanor', 'Eleanor Vance', {
@@ -215,12 +284,18 @@ try {
     is_public: true,
     bio: 'Crime fiction, mostly Scandinavian.',
   });
+  // Confirm their emails with the links in the backend's log (EMAIL_BACKEND=console).
+  const log = execSync(`docker compose -p ${PROJECT} logs backend`, { cwd: ROOT }).toString();
+  for (const [, token] of log.matchAll(/confirm-email\?token=([\w-]+)/g))
+    await eleanor.context.request.post(`${BASE}/api/auth/email/confirm`, { data: { token } });
   // Reset follows between runs.
   await eleanor.api('DELETE', '/users/mira/follow');
   await eleanor.api('DELETE', '/users/theo/follow');
   await mira.api('DELETE', '/users/me/followers/eleanor');
   for (const book of MIRA_BOOKS) await mira.api('POST', '/books', book);
   for (const book of THEO_BOOKS) await theo.api('POST', '/books', book);
+  await coversReady(mira);
+  await coversReady(theo);
 
   const page = eleanor.page;
   const shot = shotOf(page);
@@ -233,6 +308,7 @@ try {
 
   const created = [];
   for (const book of ELEANOR_BOOKS) created.push(await eleanor.api('POST', '/books', book));
+  await coversReady(eleanor);
   await page.reload();
   await page.getByText(`${ELEANOR_BOOKS.length} books`).waitFor();
   await shot('04-book-list', { fullPage: true });
@@ -249,6 +325,12 @@ try {
   await page.goto(`${BASE}/?genre=Romance&trope=chosen%20one`);
   await page.getByRole('region', { name: 'No books match these filters' }).waitFor();
   await shot('07-no-filter-matches');
+  await page.goto(`${BASE}/?type=series`);
+  await page.getByText('4 books').waitFor();
+  await shot('34-filter-series', { fullPage: true });
+  await page.goto(`${BASE}/stats`);
+  await page.getByRole('table', { name: 'Books by genre' }).waitFor();
+  await shot('32-statistics', { fullPage: true });
 
   await page.goto(`${BASE}/books/new`);
   await page.getByLabel('Title').fill('The Left Hand of Darkness');
@@ -258,6 +340,7 @@ try {
     await page.getByLabel(/^Tropes/).fill(trope);
     await page.getByLabel(/^Tropes/).press('Enter');
   }
+  await page.getByRole('radio', { name: 'Stand-alone' }).check();
   await page.getByRole('button', { name: 'Rate 4 out of 5' }).click();
   await page.getByLabel(/^Review/).fill('Winter, loyalty, and a planet without fixed gender.');
   await shot('08-add-form', { fullPage: true });
@@ -267,6 +350,16 @@ try {
   await page.getByRole('button', { name: 'Add book' }).click();
   await page.getByText('Title is required.').waitFor();
   await shot('09-validation-error', { fullPage: true });
+
+  // A series needs a name.
+  await page.goto(`${BASE}/books/new`);
+  await page.getByLabel('Title').fill('Dune Messiah');
+  await page.getByLabel('Author').fill('Frank Herbert');
+  await page.getByLabel('Genre').selectOption('Sci-Fi');
+  await page.getByRole('radio', { name: 'Part of a series' }).check();
+  await page.getByRole('button', { name: 'Add book' }).click();
+  await page.getByText('Series name is required.').waitFor();
+  await shot('33-series-name-required', { fullPage: true });
 
   // Server 422: the body is corrupted in flight so the REAL backend rejects it.
   await page.goto(`${BASE}/books/new`);
@@ -280,6 +373,7 @@ try {
   await page.getByLabel('Title').fill('Rejected by the server');
   await page.getByLabel('Author').fill('Valid On The Client');
   await page.getByLabel('Genre').selectOption('Thriller');
+  await page.getByRole('radio', { name: 'Stand-alone' }).check();
   await page.getByRole('button', { name: 'Add book' }).click();
   await page.getByText('Input should be less than or equal to 5').waitFor();
   await page.unroute('**/api/books');
@@ -351,6 +445,8 @@ try {
   await dismissToasts(page);
   await page.reload();
   await page.getByRole('region', { name: 'Mira Okafor’s books' }).waitFor();
+  const folded = page.getByText('Show review');
+  while ((await folded.count()) > 0) await folded.first().click();
   await shot('22-profile-reviews', { fullPage: true });
 
   await page.goto(`${BASE}/u/theo`);
@@ -361,11 +457,24 @@ try {
   await page.goto(`${BASE}/settings`);
   await page.getByRole('heading', { name: 'Your profile' }).waitFor();
   await shot('24-settings');
+  await shot('31-settings-email-password', { fullPage: true });
 
   await page.setViewportSize(PHONE);
   await page.goto(`${BASE}/u/theo`);
   await page.getByRole('region', { name: 'Theo Laurent’s books' }).waitFor();
   await shot('25-profile-phone');
+  await page.setViewportSize(DESKTOP);
+
+  // ---------------------------------------------------------------- AI search
+  await page.goto(`${BASE}/ask`);
+  await page.getByRole('heading', { name: 'Ask your vault' }).waitFor();
+  await shot('28-ask-ai');
+  await page.getByLabel('Your question').fill('fantasy with found family');
+  await page.getByRole('button', { name: 'Ask', exact: true }).click();
+  await page.getByRole('list', { name: 'Matching books' }).waitFor();
+  await shot('29-ask-ai-results', { fullPage: true });
+  await page.setViewportSize(PHONE);
+  await shot('30-ask-ai-phone', { fullPage: true });
   await page.setViewportSize(DESKTOP);
 
   await page.goto(`${BASE}/api/docs`);

@@ -39,7 +39,7 @@ npm test                             # Vitest + React Testing Library
 npm run test:e2e                     # Playwright vs the real backend + AI service (fake model; needs uv)
 npm run build                        # typecheck + production build to dist/
 # Regenerate docs/proof/social screenshots on a throwaway stack (never your real data):
-SEED_DEMO_DATA=false FRONTEND_PORT=8090 docker compose -p bvproof up --build -d --wait  # repo root, empty vault
+SEED_DEMO_DATA=false AI_MODEL=fake FRONTEND_PORT=8090 docker compose -p bvproof up --build -d --wait  # repo root, empty vault
 PROOF_BASE_URL=http://localhost:8090 PROOF_COMPOSE_PROJECT=bvproof node scripts/capture-proof.mjs
 docker compose -p bvproof down -v
 ```
