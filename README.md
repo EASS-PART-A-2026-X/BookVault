@@ -45,7 +45,7 @@ EX2 [docs/proof/ex2/PROOF-EX2.md](docs/proof/ex2/PROOF-EX2.md), EX1
 
 ## Open-source contributions
 
-Four pull requests by gal amshalem ([@galamshalem](https://github.com/galamshalem)), each merged
+Five pull requests by gal amshalem ([@galamshalem](https://github.com/galamshalem)), each merged
 into the main development branch of an official open-source repository with more than 10,000 stars.
 
 | Contributor | Repository | License | Stars (date checked) | Pull request | Summary | Merge evidence |
@@ -54,6 +54,7 @@ into the main development branch of an official open-source repository with more
 | gal amshalem (@galamshalem) | [encode/django-rest-framework](https://github.com/encode/django-rest-framework) | [BSD-3-Clause](https://github.com/encode/django-rest-framework/blob/main/LICENSE.md) | 30,268 (2026-12-20) | [encode/django-rest-framework#10163](https://github.com/encode/django-rest-framework/pull/10163), opened 2026-12-20 | Fixes the custom router example: with `lookup_field = 'username'` the action must accept `username`, not `pk` | Merged into `main` on 2026-12-21 by @browniebroke: [`9ab5e8d`](https://github.com/encode/django-rest-framework/commit/9ab5e8d5785cb046789851c1636191c1303053e5) |
 | gal amshalem (@galamshalem) | [faker-js/faker](https://github.com/faker-js/faker) | [MIT](https://github.com/faker-js/faker/blob/next/LICENSE) | 15,589 (2026-12-22) | [faker-js/faker#4369](https://github.com/faker-js/faker/pull/4369), opened 2026-12-22 | Updates the contributing guide to name the current build tool, `tsdown`, and fixes the broken link to its config file | Merged into `next` (the default branch) on 2026-12-22 by @xDivisionByZerox: [`292ed4e`](https://github.com/faker-js/faker/commit/292ed4e2e0b400f1b3b15a3812fa35cbb90c0dc6) |
 | gal amshalem (@galamshalem) | [conventional-changelog/commitlint](https://github.com/conventional-changelog/commitlint) | [MIT](https://github.com/conventional-changelog/commitlint/blob/master/license.md) | 18,877 (2026-12-22) | [conventional-changelog/commitlint#5235](https://github.com/conventional-changelog/commitlint/pull/5235), opened 2026-12-22 | Corrects the `config-conventional` README: the examples name the rules that really fail, and the `header-trim` rule is documented | Merged into `master` on 2026-12-23 by @escapedcat: [`17348ef`](https://github.com/conventional-changelog/commitlint/commit/17348ef21fb55088130a66dc86a25c4bd1dfea3f) |
+| gal amshalem (@galamshalem) | [symfony/symfony](https://github.com/symfony/symfony) | [MIT](https://github.com/symfony/symfony/blob/8.3/LICENSE) | 31,510 (2026-12-24) | [symfony/symfony#70137](https://github.com/symfony/symfony/pull/70137), opened 2026-12-24 | Reviews the last two Hebrew validator messages as a native speaker and corrects the wording of one | Merged into `7.4` on 2026-12-24 by @nicolas-grekas, and from there into `8.3` (the default branch) the same day: [`6cc6832`](https://github.com/symfony/symfony/commit/6cc68328751a14ae5568d33e013d7703db9dedb3) |
 
 ## AI use
 
