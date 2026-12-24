@@ -31,7 +31,6 @@ function UserMenu() {
   if (!user) return null;
   return (
     <div className="user-menu">
-      <HeaderMenu />
       <NavLink
         to={`/u/${user.username}`}
         className="user-menu__profile"
@@ -40,6 +39,7 @@ function UserMenu() {
         <Avatar person={user} size="sm" />
         <span className="user-menu__name">{user.display_name}</span>
       </NavLink>
+      <HeaderMenu />
     </div>
   );
 }

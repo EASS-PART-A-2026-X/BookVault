@@ -15,10 +15,10 @@ describe('the menu in the header', () => {
   const menuButton = () => screen.getByRole('button', { name: 'Menu' });
   const settingsLink = () => screen.queryByRole('link', { name: 'Settings' });
 
-  it('sits left of the profile picture and opens Settings', async () => {
+  it('sits right of the profile picture and opens Settings', async () => {
     const { user } = await renderApp('/');
     const profile = screen.getByRole('link', { name: 'Reader' });
-    expect(menuButton().compareDocumentPosition(profile)).toBe(Node.DOCUMENT_POSITION_FOLLOWING);
+    expect(profile.compareDocumentPosition(menuButton())).toBe(Node.DOCUMENT_POSITION_FOLLOWING);
     expect(menuButton()).toHaveAttribute('aria-expanded', 'false');
     expect(settingsLink()).not.toBeInTheDocument();
     expect(screen.queryByRole('button', { name: 'Log out' })).not.toBeInTheDocument();
