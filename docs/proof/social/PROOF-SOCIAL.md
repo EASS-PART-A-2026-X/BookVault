@@ -16,7 +16,7 @@ current app, including book covers, series, profile pictures, statistics and AI 
   (Playwright + Chromium, 1280×860 at 2×), driving three demo readers (Eleanor, Mira, Theo)
   in separate browser contexts against a **Docker Compose stack**. That stack is a
   throwaway project (`-p bvproof`, fresh volume), so no real data was touched. The readers
-  are made up and their profile pictures are drawings. The script regenerates all 34.
+  are made up and their profile pictures are drawings. The script regenerates all 35.
 - The EX2 evidence as submitted is unchanged in [`../ex2/`](../ex2/PROOF-EX2.md).
 
 ## Summary
@@ -28,7 +28,8 @@ current app, including book covers, series, profile pictures, statistics and AI 
 | People search | Screenshot 17; `test_social.py › search`; `social.test.tsx › people search` | ✅ |
 | Profiles, private vs. public | Screenshots 18, 22, 23, 25 | ✅ |
 | Follow requests: send, accept | Screenshots 19–21; e2e social flow; [05-docker.txt](05-docker.txt) | ✅ |
-| Settings: name, bio, public/private | Screenshot 24 | ✅ |
+| Edit profile: picture, name, bio | Screenshot 24 | ✅ |
+| Menu and settings: username, password, email, public/private, delete account | Screenshots 31, 35 | ✅ |
 | EX2 features still work, now per user | Screenshots 03–16; e2e book flow | ✅ |
 | Quality gates | [01](01-backend-checks.txt)–[04](04-playwright-e2e.txt) | ✅ 146 pytest (100% coverage) · 122 Vitest · 3 e2e |
 | Password reset, change email and password | Screenshots 27, 31 | ✅ |
@@ -127,10 +128,11 @@ and accepts. Eleanor can then read Mira's reviews:
 
 ![Public profile followed](23-public-profile-followed.png)
 
-**Settings:** display name, bio and who can see your books. Going public accepts every
-pending request (`test_going_public_accepts_pending_requests`):
+**Edit profile:** picture, display name and bio. Who can see your books is in **Settings**
+(section 4); going public accepts every pending request
+(`test_going_public_accepts_pending_requests`):
 
-![Settings](24-settings.png)
+![Edit profile](24-edit-profile.png)
 
 **Phone width** and the new endpoints in **Swagger through nginx**:
 
@@ -173,9 +175,13 @@ real model are in [`eval/results.md`](../../../eval/results.md).
 |---|---|
 | ![Ask page](28-ask-ai.png) | ![AI search results](29-ask-ai-results.png) |
 
-| Answer at phone width | Settings: profile, email and password |
+| Answer at phone width | Settings: username, password, email, privacy, delete |
 |---|---|
-| ![AI search on a phone](30-ask-ai-phone.png) | ![Settings with email and password](31-settings-email-password.png) |
+| ![AI search on a phone](30-ask-ai-phone.png) | ![Settings](31-settings.png) |
+
+**Menu:** the ☰ button next to the profile picture opens Settings and Log out.
+
+![Menu](35-menu.png)
 
 **Forgot password:** asks for the account's email and sends a single-use link.
 

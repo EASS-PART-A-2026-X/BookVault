@@ -3,7 +3,7 @@ import { act, screen, waitFor, within } from '@testing-library/react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { ApiError, NetworkError, ValidationError } from '../api/books';
 import { mocked, resetApiMocks } from '../test/mockApi';
-import { renderApp } from '../test/render';
+import { logOut, renderApp } from '../test/render';
 import type { User } from '../types';
 import { safeNext } from './next';
 
@@ -72,7 +72,7 @@ describe('route guards', () => {
     expect(banner).toHaveTextContent("Can't reach the server");
     // We don't know if you're logged in, so the header offers neither state.
     expect(screen.queryByRole('link', { name: 'Log in' })).not.toBeInTheDocument();
-    expect(screen.queryByRole('button', { name: 'Log out' })).not.toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'Menu' })).not.toBeInTheDocument();
     await user.click(within(banner).getByRole('button', { name: 'Retry' }));
     expect(await screen.findByRole('heading', { name: 'Your books' })).toBeInTheDocument();
   });
@@ -257,7 +257,7 @@ describe('sign up', () => {
 describe('logging out and losing the session', () => {
   it('logs out from the header', async () => {
     const { user } = await renderApp('/');
-    await user.click(await screen.findByRole('button', { name: 'Log out' }));
+    await logOut(user);
     expect(mocked.logout).toHaveBeenCalled();
     expect(await screen.findByRole('heading', { name: 'Log in' })).toBeInTheDocument();
     expect(screen.getByText('You’ve been logged out.')).toBeInTheDocument();
@@ -275,7 +275,7 @@ describe('logging out and losing the session', () => {
 
   it('starts the next login on the home page, not where the last user was', async () => {
     const { user } = await renderApp('/books/new');
-    await user.click(await screen.findByRole('button', { name: 'Log out' }));
+    await logOut(user);
     await screen.findByRole('heading', { name: 'Log in' });
     expect(screen.getByTestId('location')).toHaveTextContent(/^\/login$/);
     await logInAs(user, ANNA);

@@ -274,7 +274,7 @@ describe('settings: password', () => {
     expect(
       await within(section).findByText('That’s not your current password.'),
     ).toBeInTheDocument();
-    expect(screen.getByRole('button', { name: 'Log out' })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Menu' })).toBeInTheDocument();
   });
 
   it('checks the fields before sending', async () => {

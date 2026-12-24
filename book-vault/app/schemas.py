@@ -269,6 +269,13 @@ class EmailChange(BaseModel):
     current_password: str
 
 
+class UsernameChange(BaseModel):
+    """PUT /auth/username: needs the current password, because it's the name you log in with."""
+
+    username: Username
+    current_password: str
+
+
 class EmailConfirm(BaseModel):
     """POST /auth/email/confirm: the token from the emailed link."""
 

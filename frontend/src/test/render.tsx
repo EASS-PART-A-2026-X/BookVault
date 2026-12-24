@@ -10,6 +10,12 @@ function LocationProbe() {
   return <div data-testid="location">{location.pathname + location.search}</div>;
 }
 
+/** Open the three-line menu in the header and log out. */
+export async function logOut(user: ReturnType<typeof userEvent.setup>) {
+  await user.click(await screen.findByRole('button', { name: 'Menu' }));
+  await user.click(screen.getByRole('button', { name: 'Log out' }));
+}
+
 /**
  * Render the whole app at `url` and wait until the "who's logged in" check is done
  * (logged in as "reader" by default, see mockApiFactory).

@@ -32,7 +32,7 @@ test('find a reader, request to follow, get accepted, read their reviews', async
   const bronte = await newUser(browser, 'bronte');
 
   await test.step('austen (private by default) adds a reviewed book', async () => {
-    await austen.goto('/settings');
+    await austen.goto('/profile/edit');
     await austen.getByLabel(/^Bio/).fill('Regency romance, mostly.');
     await austen.getByRole('button', { name: 'Save profile' }).click();
     await expect(austen.getByText('Profile saved.')).toBeVisible();
@@ -112,8 +112,8 @@ test('find a reader, request to follow, get accepted, read their reviews', async
     const christie = await newUser(browser, 'christie');
     await christie.goto('/settings');
     await christie.getByRole('radio', { name: /Public/ }).check();
-    await christie.getByRole('button', { name: 'Save profile' }).click();
-    await expect(christie.getByText(/Profile saved/)).toBeVisible();
+    await christie.getByRole('button', { name: 'Save privacy' }).click();
+    await expect(christie.getByText(/Your profile is public now/)).toBeVisible();
 
     await bronte.goto('/people?q=christie');
     await bronte.getByRole('button', { name: 'Follow', exact: true }).click();

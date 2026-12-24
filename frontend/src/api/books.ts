@@ -273,6 +273,14 @@ export async function changePassword(currentPassword: string, newPassword: strin
   );
 }
 
+/** 409: someone else has it; 400: wrong password. */
+export function changeUsername(username: string, currentPassword: string): Promise<User> {
+  return request<User>(
+    '/auth/username',
+    jsonInit('PUT', { username, current_password: currentPassword }),
+  );
+}
+
 export function changeEmail(email: string, currentPassword: string): Promise<User> {
   return request<User>(
     '/auth/email',

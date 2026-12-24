@@ -57,10 +57,11 @@ src/
   types.ts            API types mirroring book-vault/app/schemas.py (GENRES, limits, normalizeTrope)
   pages/              BookListPage, AddBookPage, BookDetailPage, NotFoundPage, LoginPage,
                       RegisterPage, ForgotPasswordPage, ResetPasswordPage and ConfirmEmailPage (emailed links), StatsPage,
-                      PeoplePage, ProfilePage, RequestsPage, SettingsPage (profile, email, password),
+                      PeoplePage, ProfilePage, RequestsPage, EditProfilePage (picture, display name, bio),
+                      SettingsPage (username, password, email, private/public, delete account),
                       AskPage (AI search via askVault -> /api/ai/search)
   components/         BookForm, TropeInput, Filters, SearchBox, BookCard, BookCover, ReviewCard, StarRating,
-                      FollowButton, Avatar, TextField, ConfirmDialog, ErrorBanner, EmptyState,
+                      HeaderMenu (☰: Settings, Log out), FollowButton, Avatar, TextField, ConfirmDialog, ErrorBanner, EmptyState,
                       Spinner, ErrorBoundary, VaultLogo
   hooks/              useResource (generic fetch: derived loading, keeps last data/error),
                       usePolling (refresh every 10 s while the tab is visible),

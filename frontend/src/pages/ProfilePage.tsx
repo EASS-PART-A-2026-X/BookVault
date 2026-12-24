@@ -92,7 +92,7 @@ function ProfileView({
         </div>
         <div className="profile__action">
           {isSelf ? (
-            <Link to="/settings" className="btn btn--ghost">
+            <Link to="/profile/edit" className="btn btn--ghost">
               Edit profile
             </Link>
           ) : (

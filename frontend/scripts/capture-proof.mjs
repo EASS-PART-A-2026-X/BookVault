@@ -454,10 +454,16 @@ try {
   await toast('You’re following Theo Laurent.').waitFor();
   await shot('23-public-profile-followed');
 
+  await page.goto(`${BASE}/profile/edit`);
+  await page.getByRole('heading', { name: 'Edit profile' }).waitFor();
+  await shot('24-edit-profile');
   await page.goto(`${BASE}/settings`);
-  await page.getByRole('heading', { name: 'Your profile' }).waitFor();
-  await shot('24-settings');
-  await shot('31-settings-email-password', { fullPage: true });
+  await page.getByRole('heading', { name: 'Settings' }).waitFor();
+  await shot('31-settings', { fullPage: true });
+  await page.goto(BASE);
+  await page.getByText(`${ELEANOR_BOOKS.length} books`).waitFor();
+  await page.getByRole('button', { name: 'Menu' }).click();
+  await shot('35-menu');
 
   await page.setViewportSize(PHONE);
   await page.goto(`${BASE}/u/theo`);

@@ -37,6 +37,7 @@ export default async function mockApiModule() {
     requestPasswordReset: vi.fn(),
     confirmPasswordReset: vi.fn(),
     changePassword: vi.fn(),
+    changeUsername: vi.fn(),
     changeEmail: vi.fn(),
     resendConfirmation: vi.fn(),
     confirmEmail: vi.fn(),

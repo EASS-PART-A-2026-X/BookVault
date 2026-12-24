@@ -129,7 +129,7 @@ describe('delete my account', () => {
     await user.click(within(section).getByRole('button', { name: 'Delete my account' }));
     await user.click(screen.getByRole('button', { name: 'Delete everything' }));
     expect(await within(section).findByRole('alert')).toHaveTextContent(/can.t reach the server/i);
-    expect(screen.getByRole('button', { name: 'Log out' })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Menu' })).toBeInTheDocument();
   });
 });
 

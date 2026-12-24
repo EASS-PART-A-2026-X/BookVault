@@ -17,6 +17,15 @@ export function validateEmail(raw: string): string | undefined {
   return EMAIL_PATTERN.test(email) ? undefined : 'Enter an email address like name@example.com.';
 }
 
+export function validateUsername(raw: string): string | undefined {
+  const name = normalizeUsername(raw);
+  if (!name) return 'Choose a username.';
+  if (name.length < 3 || name.length > 30) return 'Usernames are 3–30 characters.';
+  return USERNAME_PATTERN.test(name)
+    ? undefined
+    : 'Use only letters, numbers, “_” and “.” (no spaces).';
+}
+
 export function validateNewPassword(password: string): string | undefined {
   if (password.length < PASSWORD_MIN_LENGTH)
     return `Use at least ${PASSWORD_MIN_LENGTH} characters.`;
@@ -47,14 +56,8 @@ export function validateRegisterField(
   values: RegisterValues,
 ): string | undefined {
   switch (field) {
-    case 'username': {
-      const name = normalizeUsername(values.username);
-      if (!name) return 'Choose a username.';
-      if (name.length < 3 || name.length > 30) return 'Usernames are 3–30 characters.';
-      return USERNAME_PATTERN.test(name)
-        ? undefined
-        : 'Use only letters, numbers, “_” and “.” (no spaces).';
-    }
+    case 'username':
+      return validateUsername(values.username);
     case 'email':
       return validateEmail(values.email);
     case 'display_name':

@@ -66,6 +66,7 @@ with **uv**, tested with **pytest**, and shipped as a **Docker** image.
 | `POST`   | `/auth/logout`     | Log out (ends the session)        | `204`   |            |
 | `GET`    | `/auth/me`         | The logged-in account             | `200`   | `401`      |
 | `POST`   | `/auth/password`   | Change password (needs the current one; logs out other devices) | `204` | `400`, `401`, `422` |
+| `PUT`    | `/auth/username`   | Change the username, if it's free (needs the password) | `200` | `400`, `401`, `409`, `422` |
 | `PUT`    | `/auth/email`      | Set / change the private email (needs the password) | `200` | `400`, `401`, `409`, `422` |
 | `POST`   | `/auth/email/confirmation` | Send the "confirm your email" link again | `202` | `400`, `401`, `409`, `429` |
 | `POST`   | `/auth/email/confirm` | Confirm the email with the token from the link | `204` | `400`, `422` |

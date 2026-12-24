@@ -33,12 +33,12 @@ describe('Avatar', () => {
   });
 });
 
-describe('your profile picture in the settings', () => {
+describe('your profile picture under Edit profile', () => {
   const pictures = (container: HTMLElement) => container.querySelectorAll('img.avatar');
 
   it('uploads the shrunken picture and shows it, also in the header', async () => {
     mocked.uploadPicture.mockResolvedValue(withPicture);
-    const { user, container } = await renderApp('/settings');
+    const { user, container } = await renderApp('/profile/edit');
     expect(screen.queryByRole('button', { name: 'Remove my picture' })).not.toBeInTheDocument();
     // Something typed but not saved must survive.
     await user.type(screen.getByLabelText('Display name'), ' Two');
@@ -54,7 +54,7 @@ describe('your profile picture in the settings', () => {
   it('removes it again', async () => {
     mocked.getMe.mockResolvedValue(withPicture);
     mocked.removePicture.mockResolvedValue(READER);
-    const { user, container } = await renderApp('/settings');
+    const { user, container } = await renderApp('/profile/edit');
     expect(pictures(container)).toHaveLength(2);
     await user.click(screen.getByRole('button', { name: 'Remove my picture' }));
     expect(await screen.findByRole('button', { name: 'Add picture' })).toBeInTheDocument();

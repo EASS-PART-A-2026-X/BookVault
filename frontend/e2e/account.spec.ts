@@ -62,7 +62,7 @@ test('statistics count your books', async ({ page }) => {
 
 test('profile picture: upload, others see it, remove', async ({ page, browser }) => {
   await signUp(page, 'smiling');
-  await page.goto('/settings');
+  await page.goto('/profile/edit');
   // A wide photo: blue at the sides, red in the middle.
   const png = await page.evaluate(() => {
     const canvas = Object.assign(document.createElement('canvas'), { width: 3000, height: 1500 });
@@ -85,6 +85,19 @@ test('profile picture: upload, others see it, remove', async ({ page, browser })
     const extra = () =>
       page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth);
     expect(await extra(), `sideways scroll at ${width}px`).toBeLessThanOrEqual(0);
+    // The menu opens inside the screen, and nothing in the header touches its neighbour.
+    await page.getByRole('button', { name: 'Menu' }).click();
+    const menu = (await page.locator('#header-menu').boundingBox())!;
+    expect(menu.x, `menu at ${width}px`).toBeGreaterThanOrEqual(0);
+    expect(menu.x + menu.width, `menu at ${width}px`).toBeLessThanOrEqual(width);
+    await page.keyboard.press('Escape');
+    const gap = await page
+      .locator('.brand, .nav-link, .header-menu__button, .user-menu__profile')
+      .evaluateAll((items) => {
+        const boxes = items.map((item) => item.getBoundingClientRect());
+        return Math.min(...boxes.slice(1).map((box, i) => box.left - boxes[i]!.right));
+      });
+    expect(gap, `space between header buttons at ${width}px`).toBeGreaterThanOrEqual(6);
   }
 
   // Someone who doesn't follow this private profile still sees the picture.
@@ -108,6 +121,33 @@ test('profile picture: upload, others see it, remove', async ({ page, browser })
   await page.getByRole('button', { name: 'Remove my picture' }).click();
   await expect(page.getByRole('button', { name: 'Add picture' })).toBeVisible();
   await expect(page.locator('img.avatar')).toHaveCount(0);
+});
+
+test('change the username: taken, free, and log in with it', async ({ page, browser }) => {
+  const other = await (await browser.newContext()).newPage();
+  await signUp(other, 'occupied');
+  await other.context().close();
+
+  await signUp(page, 'oldname');
+  await page.getByRole('button', { name: 'Menu' }).click();
+  await page.getByRole('link', { name: 'Settings' }).click();
+  const section = page.getByRole('region', { name: 'Username' });
+  await section.getByLabel('Username').fill('Occupied');
+  await section.getByLabel('Current password').fill(PASSWORD);
+  await section.getByRole('button', { name: 'Save username' }).click();
+  await expect(section.getByText('That username is already taken.')).toBeVisible();
+
+  await section.getByLabel('Username').fill('newname');
+  await section.getByRole('button', { name: 'Save username' }).click();
+  await expect(page.getByText(/You’re @newname now/)).toBeVisible();
+  await page.getByRole('banner').getByRole('link', { name: 'newname' }).click();
+  await expect(page.getByRole('heading', { name: 'newname' })).toBeVisible();
+
+  await logOut(page);
+  await page.getByLabel('Username').fill('newname');
+  await page.getByLabel('Password').fill(PASSWORD);
+  await page.getByRole('button', { name: 'Log in' }).click();
+  await expect(page.getByRole('heading', { name: 'Your books', level: 1 })).toBeVisible();
 });
 
 test('delete my account: password, are you sure, gone', async ({ page }) => {

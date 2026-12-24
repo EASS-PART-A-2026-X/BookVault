@@ -1,17 +1,17 @@
-import { useState } from 'react';
-import { NavLink, Outlet, Route, Routes, useLocation, useNavigate } from 'react-router';
+import { NavLink, Outlet, Route, Routes, useLocation } from 'react-router';
 import { AuthProvider } from './auth/AuthProvider';
 import { useAuth } from './auth/context';
 import { PublicOnly, RequireAuth } from './auth/guards';
 import { Avatar } from './components/Avatar';
 import { ErrorBoundary } from './components/ErrorBoundary';
+import { HeaderMenu } from './components/HeaderMenu';
 import { VaultLogo } from './components/VaultLogo';
-import { describeError } from './lib/errors';
 import { AddBookPage } from './pages/AddBookPage';
 import { AskPage } from './pages/AskPage';
 import { BookDetailPage } from './pages/BookDetailPage';
 import { BookListPage } from './pages/BookListPage';
 import { ConfirmEmailPage } from './pages/ConfirmEmailPage';
+import { EditProfilePage } from './pages/EditProfilePage';
 import { ForgotPasswordPage } from './pages/ForgotPasswordPage';
 import { LoginPage } from './pages/LoginPage';
 import { NotFoundPage } from './pages/NotFoundPage';
@@ -24,30 +24,14 @@ import { SettingsPage } from './pages/SettingsPage';
 import { StatsPage } from './pages/StatsPage';
 import { useRequestCount } from './social/requestCount';
 import { RequestCountProvider } from './social/RequestCountProvider';
-import { useToast } from './toast/context';
 import { ToastProvider } from './toast/ToastProvider';
 
 function UserMenu() {
-  const { user, logout } = useAuth();
-  const toast = useToast();
-  const navigate = useNavigate();
-  const [leaving, setLeaving] = useState(false);
+  const { user } = useAuth();
   if (!user) return null;
-
-  async function handleLogout() {
-    setLeaving(true);
-    try {
-      await logout();
-      toast.success('You’ve been logged out.');
-      navigate('/login', { replace: true });
-    } catch (error) {
-      toast.error(`Couldn’t log out: ${describeError(error).message}`);
-      setLeaving(false);
-    }
-  }
-
   return (
     <div className="user-menu">
+      <HeaderMenu />
       <NavLink
         to={`/u/${user.username}`}
         className="user-menu__profile"
@@ -56,14 +40,6 @@ function UserMenu() {
         <Avatar person={user} size="sm" />
         <span className="user-menu__name">{user.display_name}</span>
       </NavLink>
-      <button
-        type="button"
-        className="btn btn--ghost btn--small"
-        onClick={handleLogout}
-        disabled={leaving}
-      >
-        {leaving ? 'Logging out…' : 'Log out'}
-      </button>
     </div>
   );
 }
@@ -166,6 +142,7 @@ export function AppRoutes() {
               <Route path="people" element={<PeoplePage />} />
               <Route path="u/:username" element={<ProfilePage />} />
               <Route path="requests" element={<RequestsPage />} />
+              <Route path="profile/edit" element={<EditProfilePage />} />
               <Route path="settings" element={<SettingsPage />} />
             </Route>
             <Route path="*" element={<NotFoundPage />} />

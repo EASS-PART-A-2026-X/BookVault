@@ -33,6 +33,7 @@ export const mocked = {
   requestPasswordReset: vi.mocked(api.requestPasswordReset),
   confirmPasswordReset: vi.mocked(api.confirmPasswordReset),
   changePassword: vi.mocked(api.changePassword),
+  changeUsername: vi.mocked(api.changeUsername),
   changeEmail: vi.mocked(api.changeEmail),
   resendConfirmation: vi.mocked(api.resendConfirmation),
   confirmEmail: vi.mocked(api.confirmEmail),

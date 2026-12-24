@@ -200,7 +200,7 @@ describe('profile page', () => {
 
     expect(await screen.findByRole('link', { name: 'Edit profile' })).toHaveAttribute(
       'href',
-      '/settings',
+      '/profile/edit',
     );
     expect(screen.getByRole('region', { name: 'No books yet' })).toBeInTheDocument();
     await user.click(screen.getByRole('button', { name: '1 Followers' }));
@@ -355,37 +355,32 @@ describe('follow back', () => {
   );
 });
 
-describe('settings', () => {
-  it('saves display name, bio and going public', async () => {
+describe('edit profile', () => {
+  it('saves display name and bio', async () => {
     mocked.updateProfile.mockResolvedValue({
       ...READER,
       display_name: 'Reader R.',
       bio: 'Hi',
-      is_public: true,
     });
-    const { user } = await renderApp('/settings');
+    const { user } = await renderApp('/profile/edit');
     const save = screen.getByRole('button', { name: 'Save profile' });
     expect(save).toBeDisabled(); // nothing changed yet
 
     await user.clear(screen.getByLabelText('Display name'));
     await user.type(screen.getByLabelText('Display name'), 'Reader R.');
     await user.type(screen.getByLabelText(/^Bio/), 'Hi');
-    await user.click(screen.getByRole('radio', { name: /Public/ }));
     await user.click(save);
 
     expect(mocked.updateProfile).toHaveBeenCalledWith({
       display_name: 'Reader R.',
       bio: 'Hi',
-      is_public: true,
     });
-    expect(
-      await screen.findByText('Profile saved. It’s public now: pending requests were accepted.'),
-    ).toBeInTheDocument();
+    expect(await screen.findByText('Profile saved.')).toBeInTheDocument();
     expect(screen.getByRole('link', { name: 'Reader R.' })).toBeInTheDocument(); // header updated
   });
 
   it('requires a display name', async () => {
-    const { user } = await renderApp('/settings');
+    const { user } = await renderApp('/profile/edit');
     await user.clear(screen.getByLabelText('Display name'));
     await user.click(screen.getByRole('button', { name: 'Save profile' }));
     expect(screen.getByText('Display name can’t be empty.')).toBeInTheDocument();

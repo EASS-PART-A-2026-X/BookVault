@@ -1662,15 +1662,14 @@ a.chip--link:hover {
 .site-nav {
   display: flex;
   align-items: center;
-  gap: 4px;
+  gap: 22px;
 }
 
 .user-menu {
   display: flex;
   align-items: center;
-  gap: 10px;
-  margin-left: 12px;
-  padding-left: 14px;
+  gap: 16px;
+  padding-left: 22px;
   border-left: 1px solid var(--border-strong);
 }
 
@@ -1735,9 +1734,12 @@ a.chip--link:hover {
     display: none;
   }
 
+  .site-nav {
+    gap: 16px;
+  }
+
   .user-menu {
-    margin-left: 4px;
-    padding-left: 8px;
+    padding-left: 16px;
   }
 }
 
@@ -2122,25 +2124,27 @@ img.avatar {
   }
 }
 
-/* Narrowest phones (≤ 380px): tighter header so Books · People · Requests · Log out fit. */
+/* Phones: small links, spread evenly over the width that's left next to the logo. */
 @media (max-width: 500px) {
   .site-header__inner {
-    gap: 6px;
+    gap: 12px;
   }
 
   .site-nav {
+    flex: 1;
+    justify-content: space-between;
     gap: 0;
   }
 
   .nav-link {
-    padding: 6px 3px;
-    font-size: 0.64rem;
+    padding: 6px 0;
+    font-size: 0.66rem;
     letter-spacing: 0.04em;
   }
 
   .nav-badge {
     top: -9px;
-    right: -2px;
+    right: -9px;
     min-width: 16px;
     height: 16px;
     padding: 0 4px;
@@ -2148,14 +2152,9 @@ img.avatar {
   }
 
   .user-menu {
-    margin-left: 2px;
-    padding-left: 6px;
-  }
-
-  .user-menu .btn--small {
-    padding: 4px 8px;
-    font-size: 0.62rem;
-    letter-spacing: 0.06em;
+    gap: 8px;
+    padding-left: 0;
+    border-left: 0;
   }
 
   .vault-logo {
@@ -2303,20 +2302,116 @@ img.avatar {
 }
 
 @media (max-width: 420px) {
-  .user-menu {
-    gap: 7px;
-  }
-
   .user-menu__profile .avatar {
-    width: 24px;
-    height: 24px;
+    width: 26px;
+    height: 26px;
     font-size: 0.65rem;
   }
 }
 
-/* The narrowest phones have no room for it in the header. */
+/* The three-line button in the header, and what it opens. */
+.header-menu {
+  position: relative;
+}
+
+.header-menu__button {
+  display: grid;
+  place-items: center;
+  width: 40px;
+  height: 40px;
+  padding: 0;
+  border: 1px solid transparent;
+  border-radius: var(--radius);
+  background: none;
+  color: var(--steel-2);
+  cursor: pointer;
+}
+
+.header-menu__button:hover,
+.header-menu__button[aria-expanded='true'] {
+  border-color: var(--border-strong);
+  color: var(--gold);
+}
+
+.header-menu__lines,
+.header-menu__lines::before,
+.header-menu__lines::after {
+  display: block;
+  width: 20px;
+  height: 2px;
+  border-radius: 1px;
+  background: currentcolor;
+}
+
+.header-menu__lines {
+  position: relative;
+}
+
+.header-menu__lines::before,
+.header-menu__lines::after {
+  content: '';
+  position: absolute;
+  left: 0;
+}
+
+.header-menu__lines::before {
+  top: -6px;
+}
+
+.header-menu__lines::after {
+  top: 6px;
+}
+
+.header-menu__list {
+  position: absolute;
+  top: calc(100% + 8px);
+  right: 0;
+  min-width: 190px;
+  margin: 0;
+  padding: 6px;
+  list-style: none;
+  border: 1px solid var(--border-strong);
+  border-radius: var(--radius);
+  background: var(--surface);
+  box-shadow: var(--shadow);
+}
+
+.header-menu__item {
+  display: flex;
+  align-items: center;
+  width: 100%;
+  min-height: 44px;
+  padding: 8px 14px;
+  border: 0;
+  border-radius: var(--radius);
+  background: none;
+  color: var(--text);
+  font: inherit;
+  text-align: left;
+  text-decoration: none;
+  cursor: pointer;
+}
+
+.header-menu__item:hover,
+.header-menu__item.active {
+  background: var(--surface-2);
+  color: var(--gold);
+}
+
+@media (max-width: 500px) {
+  .header-menu__button {
+    width: 32px;
+  }
+}
+
+/* The smallest phones. */
 @media (max-width: 359px) {
-  a.user-menu__profile {
-    display: none;
+  .site-header__inner {
+    gap: 10px;
+  }
+
+  .nav-link {
+    font-size: 0.62rem;
+    letter-spacing: 0.02em;
   }
 }

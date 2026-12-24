@@ -36,7 +36,7 @@ EX2 [docs/proof/ex2/PROOF-EX2.md](docs/proof/ex2/PROOF-EX2.md), EX1
 | 2 | Pydantic AI functionality | [`ai-service/app/agent.py`](ai-service/app/agent.py): typed `output_type=SearchPlan`, the `list_my_tropes` tool that reads the reader's data through the backend, an output validator with `ModelRetry`, a timeout, a usage cap, and search limits per reader and for everyone ([`limits.py`](ai-service/app/limits.py)). Every error maps to a clear status: [error table](ai-service/README.md#post-search). Provider and key come only from env; the `fake` model works offline. | The **Ask** page |
 | 3 | Docker Compose | [`docker-compose.yml`](docker-compose.yml): healthchecks, `depends_on` with `service_healthy` and `service_completed_successfully`, a named volume, and networks that let only the backend reach the AI service | `docker compose up --build -d --wait` |
 | 4 | Persistent data initialization | [`book-vault/app/seed.py`](book-vault/app/seed.py): an idempotent one-shot `seed` job (3 readers, 20 books), only into an empty database, in one transaction, no hard-coded password | `docker compose logs seed` |
-| 5 | Automated tests and failure tests | Backend 353 tests (99% coverage), AI service 123 (100% coverage, `TestModel` / `FunctionModel`, no key), frontend 215 Vitest and 14 Playwright e2e. Failure tests cover database down, provider error, timeout, invalid input, missing or invalid env and bad model output: [`test_failures.py`](book-vault/tests/test_failures.py), [`test_ai.py`](book-vault/tests/test_ai.py), [`test_search_api.py`](ai-service/tests/test_search_api.py), [`test_config.py`](ai-service/tests/test_config.py), and [`scripts/smoke-test.sh`](scripts/smoke-test.sh) on a real stack | [Run all tests](#c-run-all-tests) |
+| 5 | Automated tests and failure tests | Backend 359 tests (99% coverage), AI service 123 (100% coverage, `TestModel` / `FunctionModel`, no key), frontend 228 Vitest and 15 Playwright e2e. Failure tests cover database down, provider error, timeout, invalid input, missing or invalid env and bad model output: [`test_failures.py`](book-vault/tests/test_failures.py), [`test_ai.py`](book-vault/tests/test_ai.py), [`test_search_api.py`](ai-service/tests/test_search_api.py), [`test_config.py`](ai-service/tests/test_config.py), and [`scripts/smoke-test.sh`](scripts/smoke-test.sh) on a real stack | [Run all tests](#c-run-all-tests) |
 | 6 | Basic CI | [`.github/workflows/ci.yml`](.github/workflows/ci.yml): lint and tests for each service, e2e, `docker compose build` and the smoke test. No secrets. | GitHub Actions tab |
 | 7 | AI eval dataset and results | [`eval/dataset.jsonl`](eval/dataset.jsonl) (26 cases), [`eval/run_eval.py`](eval/run_eval.py), [`eval/results.md`](eval/results.md). Claude Haiku returns the right books for **92%** of questions, against 81% for the keyword baseline, with failure examples and conclusions. | `uv run python ../eval/run_eval.py --model fake` |
 | 8 | Live demo | [`docs/deploy.md`](docs/deploy.md): a VM running the same Compose stack, plus [`docker-compose.prod.yml`](docker-compose.prod.yml) (Caddy HTTPS, secure cookie) | The URL above |
@@ -210,7 +210,7 @@ in [`.env.example`](.env.example) and the [runbook](RUNBOOK.md#configuration).
 
 ## (c) Run all tests
 
-**Backend**: pytest (353 tests, 99% coverage) and ruff.
+**Backend**: pytest (359 tests, 99% coverage) and ruff.
 
 ```bash
 cd book-vault
@@ -231,7 +231,7 @@ uv run ruff format --check . ../eval
 ```
 
 **Frontend**: lint (ESLint + Prettier), typecheck, and Vitest + React Testing Library
-(215 tests).
+(228 tests).
 
 ```bash
 cd frontend
@@ -289,6 +289,7 @@ down), then removes it. **CI** runs all of the above on every push.
 | **Delete** | Confirmed in an in-app dialog |
 | **Loading & errors** | Spinners and disabled buttons while saving; empty vault vs. "no matches" states; inline validation that mirrors the API; server `422`s shown next to each field; "Book not found" page; "Can't reach the server" banner with Retry; success toasts; error boundaries |
 | **Accounts** | Sign up, log in, log out; every page needs a login and returns you where you were heading; each reader's books are private to them by default |
+| **Menu and settings** | The ☰ button next to your picture opens **Settings** (change your username if the new one is free, password, email, private or public, delete the account) and **Log out**. Picture, display name and bio are under **Edit profile** |
 | **Login protection** | After 5 wrong passwords for a username you wait 5 minutes (resetting the password by email unlocks it); every password field has a Show button |
 | **Password reset** | **Forgot your password?** emails a single-use link that expires in 30 minutes, without revealing whether an address has an account. Setting a new password logs out every device. In **Settings**, change your password (other devices are logged out) or your private email. |
 | **Confirm your email** | New accounts get a link by email (24 hours); a reminder with **Send again** stays until it's opened, and nothing is locked meanwhile |

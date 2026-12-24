@@ -86,7 +86,7 @@ test('settings: change password and email', async ({ page }) => {
       page.getByText('Password changed. Your other devices were logged out.'),
     ).toBeVisible();
     // This browser stays logged in.
-    await expect(page.getByRole('button', { name: 'Log out' })).toBeVisible();
+    await expect(page.getByRole('button', { name: 'Menu' })).toBeVisible();
   });
 
   await test.step('2. change the email; both kinds of links now go there', async () => {

@@ -59,6 +59,7 @@ from app.schemas import (
     PasswordResetConfirm,
     PasswordResetRequest,
     RegisterRequest,
+    UsernameChange,
     UserRead,
 )
 
@@ -196,6 +197,11 @@ def _end_sessions(db: Session, user: User, keep: AuthSession | None = None) -> N
     db.execute(query)
 
 
+def _username_taken(db: Session, username: str, user: User | None = None) -> bool:
+    owner = db.scalar(select(User).where(User.username == username))
+    return owner is not None and owner is not user
+
+
 def _email_taken(db: Session, email: str, user: User | None = None) -> bool:
     owner = db.scalar(select(User).where(User.email == email))
     return owner is not None and owner is not user
@@ -280,7 +286,7 @@ def register(
     mailer: Mailer = Depends(get_mailer),
 ) -> User:
     """Create an account, log it in, and email a link to confirm the address."""
-    if db.scalar(select(User).where(User.username == payload.username)) is not None:
+    if _username_taken(db, payload.username):
         raise HTTPException(status_code=status.HTTP_409_CONFLICT, detail=USERNAME_TAKEN)
     if _email_taken(db, payload.email):
         raise HTTPException(status_code=status.HTTP_409_CONFLICT, detail=EMAIL_TAKEN)
@@ -390,6 +396,35 @@ def change_password(
     db.execute(delete(PasswordReset).where(PasswordReset.user_id == user.id))
     db.commit()
     return Response(status_code=status.HTTP_204_NO_CONTENT)
+
+
+@router.put(
+    "/username",
+    response_model=UserRead,
+    responses={**BAD_REQUEST_RESPONSE, **CONFLICT_RESPONSE, **UNAUTHORIZED_RESPONSE},
+)
+def change_username(
+    payload: UsernameChange,
+    user: User = Depends(current_user),
+    db: Session = Depends(get_db),
+) -> User:
+    """Change the name you log in with, if nobody else has it. Your books, followers and
+    sessions stay. A display name that was never changed (still the old username) follows."""
+    if not verify_password(user.password_hash, payload.current_password):
+        raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail=WRONG_PASSWORD)
+    if _username_taken(db, payload.username, user):
+        raise HTTPException(status_code=status.HTTP_409_CONFLICT, detail=USERNAME_TAKEN)
+    if user.display_name == user.username:
+        user.display_name = payload.username
+    user.username = payload.username
+    try:
+        db.commit()
+    except IntegrityError:
+        # Another account took it after the check above; the unique index caught it.
+        db.rollback()
+        raise HTTPException(status_code=status.HTTP_409_CONFLICT, detail=USERNAME_TAKEN) from None
+    db.refresh(user)
+    return user
 
 
 @router.put(

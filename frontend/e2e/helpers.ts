@@ -19,6 +19,7 @@ export async function signUp(page: Page, username: string) {
 }
 
 export async function logOut(page: Page) {
+  await page.getByRole('button', { name: 'Menu' }).click();
   await page.getByRole('button', { name: 'Log out' }).click();
   await expect(page.getByRole('heading', { name: 'Log in' })).toBeVisible();
 }

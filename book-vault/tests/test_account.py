@@ -15,6 +15,7 @@ from app.auth import (
     CONFIRM_EMAILS_PER_HOUR,
     CONFIRM_INVALID,
     NO_EMAIL,
+    USERNAME_TAKEN,
     WRONG_PASSWORD,
     _now,
 )
@@ -269,3 +270,82 @@ def test_stats_count_only_your_own_books(make_client: MakeClient) -> None:
 
 def test_stats_need_a_login(anon_client: TestClient) -> None:
     assert anon_client.get("/books/stats").status_code == 401
+
+
+# ------------------------------------------------------------------- Change the username
+
+
+def change_username(client: TestClient, username: str, password: str = DEFAULT_PASSWORD) -> Any:
+    return client.put("/auth/username", json={"username": username, "current_password": password})
+
+
+def log_in(client: TestClient, username: str) -> int:
+    data = {"username": username, "password": DEFAULT_PASSWORD}
+    return client.post("/auth/login", json=data).status_code
+
+
+def test_change_username_keeps_everything_else(make_client: MakeClient) -> None:
+    gal, mira = make_client("gal"), make_client("mira")
+    gal.patch("/users/me", json={"display_name": "Gal A.", "is_public": True})
+    book = {"title": "Dune", "author": "Frank Herbert", "genre": "Sci-Fi"}
+    assert gal.post("/books", json=book).status_code == 201
+    mira.post("/users/gal/follow")
+
+    response = change_username(gal, "  Gal.Reads ")  # tidied up like at sign-up
+    assert response.status_code == 200
+    assert response.json()["username"] == "gal.reads"
+    assert response.json()["display_name"] == "Gal A."
+
+    assert gal.get("/auth/me").json()["username"] == "gal.reads"  # still logged in
+    assert len(gal.get("/books").json()) == 1
+    assert mira.get("/users/gal").status_code == 404
+    assert mira.get("/users/gal.reads").json()["follow_status"] == "following"
+    assert log_in(mira, "gal") == 401
+    assert log_in(mira, "gal.reads") == 200
+
+
+def test_untouched_display_name_follows_the_username(make_client: MakeClient) -> None:
+    assert change_username(make_client("gal"), "reader1").json()["display_name"] == "reader1"
+
+
+def test_old_username_is_free_again(make_client: MakeClient) -> None:
+    assert change_username(make_client("gal"), "reader1").status_code == 200
+    data = {"username": "gal", "email": "other@example.com", "password": DEFAULT_PASSWORD}
+    with TestClient(app) as newcomer:
+        assert newcomer.post("/auth/register", json=data).status_code == 201
+
+
+def test_change_username_to_one_in_use(make_client: MakeClient) -> None:
+    gal = make_client("gal")
+    make_client("mira")
+    response = change_username(gal, "MIRA")
+    assert response.status_code == 409
+    assert response.json() == {"detail": USERNAME_TAKEN}
+    assert change_username(gal, "gal").status_code == 200  # your own: fine
+
+
+def test_change_username_taken_at_the_same_moment(
+    make_client: MakeClient, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    gal = make_client("gal")
+    make_client("mira")
+    # As if mira signed up just after the check: only the unique index is left.
+    monkeypatch.setattr("app.auth._username_taken", lambda *args: False)
+    response = change_username(gal, "mira")
+    assert response.status_code == 409
+    assert response.json() == {"detail": USERNAME_TAKEN}
+    assert gal.get("/auth/me").json()["username"] == "gal"
+
+
+def test_change_username_needs_the_password_a_valid_name_and_a_login(
+    make_client: MakeClient, anon_client: TestClient
+) -> None:
+    gal = make_client("gal")
+    response = change_username(gal, "reader1", "wrong password")
+    assert response.status_code == 400
+    assert response.json() == {"detail": WRONG_PASSWORD}
+    response = change_username(gal, "no spaces")
+    assert response.status_code == 422
+    assert response.json()["detail"][0]["loc"] == ["body", "username"]
+    assert gal.get("/auth/me").json()["username"] == "gal"
+    assert change_username(anon_client, "reader1").status_code == 401
