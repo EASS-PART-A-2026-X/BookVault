@@ -1,5 +1,6 @@
 """Confirming an email, deleting an account, and the reading statistics."""
 
+import re
 from collections.abc import Callable
 from datetime import timedelta
 from pathlib import Path
@@ -63,6 +64,11 @@ def test_sign_up_emails_a_link_that_confirms_the_address(
     assert message.to == email_for("gal")
     assert message.subject == "Confirm your Book Vault email"
     assert "http://localhost:8080/confirm-email?token=" in message.body
+    # The designed version: a button, and the address itself is never shown.
+    [(link, label)] = re.findall(r'<a href="([^"]+)"[^>]*>([^<]+)</a>', message.html)
+    assert label == "Confirm email"
+    assert link == f"http://localhost:8080/confirm-email?token={token_from(message)}"
+    assert "http" not in re.sub(r"<[^>]+>", "", message.html)
     token = token_from(message)
     with Session(engine) as db:
         assert db.scalar(select(EmailConfirmation.token_hash)) != token  # only a hash is kept

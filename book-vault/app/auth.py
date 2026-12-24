@@ -242,7 +242,19 @@ def confirmation_email(user: User, token: str) -> Email:
         f"within {EMAIL_CONFIRM_HOURS} hours to confirm it's yours:\n\n{link}\n\n"
         "If that wasn't you, ignore this email.\n"
     )
-    return Email(to=user.email or "", subject="Confirm your Book Vault email", body=body)
+    html = button_email(
+        title="Confirm your email",
+        paragraphs=[
+            f"Hi {user.display_name},",
+            f'This address was added to the Book Vault account "{user.username}". Press the '
+            "button to confirm it's yours.",
+        ],
+        button="Confirm email",
+        link=link,
+        footnote=f"The button works for {EMAIL_CONFIRM_HOURS} hours. If that wasn't you, "
+        "ignore this email.",
+    )
+    return Email(to=user.email or "", subject="Confirm your Book Vault email", body=body, html=html)
 
 
 def _send_confirmation(

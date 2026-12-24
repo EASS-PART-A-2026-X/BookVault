@@ -1,15 +1,17 @@
 import { expect, test } from '@playwright/test';
 import { PASSWORD, emailFor, latestEmailTo, logOut, signUp } from './helpers';
 
-test('confirm the email with the emailed link, on another device', async ({ page, browser }) => {
+test('confirm the email with the emailed button, on another device', async ({ page, browser }) => {
   await signUp(page, 'newcomer');
   const notice = page.getByRole('group', { name: 'Confirm your email' });
   await expect(notice).toContainText(emailFor('newcomer'));
 
   const email = await latestEmailTo(emailFor('newcomer'), 'Confirm your Book Vault email');
-  const link = email.body.match(/http\S+\/confirm-email\?token=[\w-]+/)?.[0] ?? '';
-  const phone = await (await browser.newContext()).newPage(); // not logged in
-  await phone.goto(link);
+  const inbox = await (await browser.newContext()).newPage(); // not logged in
+  await inbox.setContent(email.html);
+  const opened = inbox.waitForEvent('popup');
+  await inbox.getByRole('link', { name: 'Confirm email' }).click();
+  const phone = await opened;
   await expect(phone).toHaveURL(/\/confirm-email$/); // token dropped from the address bar
   await phone.getByRole('button', { name: 'Confirm my email' }).click();
   await expect(phone.getByRole('heading', { name: 'Email confirmed' })).toBeVisible();
