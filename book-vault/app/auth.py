@@ -35,6 +35,7 @@ from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
 from app.database import get_db
+from app.email_html import button_email
 from app.login_limit import LoginLimiter
 from app.mailer import Email, Mailer, base_url_from_env, mailer_from_env, send_quietly
 from app.models import (
@@ -216,7 +217,21 @@ def reset_email(user: User, token: str) -> Email:
         f"a new one:\n\n{link}\n\n"
         "If you didn't ask for this, ignore this email: your password stays the same.\n"
     )
-    return Email(to=user.email or "", subject="Reset your Book Vault password", body=body)
+    html = button_email(
+        title="Reset your password",
+        paragraphs=[
+            f"Hi {user.display_name},",
+            "Someone (hopefully you) asked to reset the password of your Book Vault account "
+            f'"{user.username}". Press the button to choose a new one.',
+        ],
+        button="Password reset",
+        link=link,
+        footnote=f"The button works once, for {PASSWORD_RESET_MINUTES} minutes. If you didn't "
+        "ask for this, ignore this email: your password stays the same.",
+    )
+    return Email(
+        to=user.email or "", subject="Reset your Book Vault password", body=body, html=html
+    )
 
 
 def confirmation_email(user: User, token: str) -> Email:

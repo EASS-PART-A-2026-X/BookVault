@@ -28,6 +28,7 @@ app/
   auth.py       accounts + sessions: Argon2 hashing, cookie sessions, current_user dependency,
                 /auth/register|login|logout|me, /auth/password, /auth/email (+ /confirmation, /confirm), /auth/delete-account,
                 /auth/password-reset (+ /confirm): emailed single-use links, hashed tokens
+  email_html.py the designed version of an email (dark card, one button); values are escaped
   cover_key.py  which books share a cover (normalised title + author)
   covers.py     background thread that finds covers (Wikipedia, then Open Library) in the
                 title's language and stores them; GET /covers/{token}. A reader's own

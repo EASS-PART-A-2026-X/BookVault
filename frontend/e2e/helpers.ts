@@ -28,6 +28,7 @@ interface SentEmail {
   to: string;
   subject: string;
   body: string;
+  html: string;
 }
 
 /** The newest email the backend "sent" to this address (EMAIL_BACKEND=file), optionally

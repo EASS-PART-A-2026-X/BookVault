@@ -2,6 +2,8 @@
 
 import json
 import logging
+from email import message_from_bytes
+from email.policy import default
 from pathlib import Path
 from unittest.mock import MagicMock, patch
 
@@ -38,6 +40,7 @@ def test_file_backend_writes_json(tmp_path: Path) -> None:
         "to": "gal@example.com",
         "subject": "Hi",
         "body": MESSAGE.body,
+        "html": "",
     }
 
 
@@ -76,6 +79,23 @@ def test_smtp_send_uses_starttls_and_login() -> None:
     sent = smtp.send_message.call_args.args[0]
     assert sent["To"] == "gal@example.com" and sent["From"] == "a@b.c"
     assert "http://x/reset" in sent.get_content()
+
+
+def test_smtp_sends_the_design_with_the_plain_text_as_fallback() -> None:
+    message = Email(to="gal@example.com", subject="Hi", body="Plain é", html="<p>Designed é</p>")
+    with patch("app.mailer.smtplib.SMTP") as smtp_class:
+        SmtpMailer(host="h", port=25, sender="a@b.c", starttls=False).send(message)
+        smtp = smtp_class.return_value.__enter__.return_value
+    raw = smtp.send_message.call_args.args[0].as_bytes()
+    received = message_from_bytes(raw, policy=default)
+    assert received.get_content_type() == "multipart/alternative"
+    # Mail apps show the last version they understand, so the design comes last.
+    assert [part.get_content_type() for part in received.iter_parts()] == [
+        "text/plain",
+        "text/html",
+    ]
+    plain, html = (part.get_content().strip() for part in received.iter_parts())
+    assert (plain, html) == ("Plain é", "<p>Designed é</p>")
 
 
 def test_smtp_send_without_tls_or_login() -> None:

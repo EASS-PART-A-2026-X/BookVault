@@ -1,4 +1,4 @@
-"""Sending email (only password reset links today). Standard library only.
+"""Sending email (password reset and confirmation links). Standard library only.
 
 EMAIL_BACKEND picks how mail goes out:
 - "console" (default): the message is written to the server log. For local use only:
@@ -32,7 +32,8 @@ logger = logging.getLogger("bookvault.mail")
 class Email:
     to: str
     subject: str
-    body: str
+    body: str  # plain text, always complete on its own
+    html: str = ""  # the designed version, shown instead of body by almost every mail app
 
 
 class Mailer(Protocol):
@@ -56,7 +57,12 @@ class FileMailer:
     def send(self, message: Email) -> None:
         self.outbox.mkdir(parents=True, exist_ok=True)
         name = f"{time.time_ns()}.json"
-        data = {"to": message.to, "subject": message.subject, "body": message.body}
+        data = {
+            "to": message.to,
+            "subject": message.subject,
+            "body": message.body,
+            "html": message.html,
+        }
         (self.outbox / name).write_text(json.dumps(data), encoding="utf-8")
 
 
@@ -76,6 +82,8 @@ class SmtpMailer:
         mail["To"] = message.to
         mail["Subject"] = message.subject
         mail.set_content(message.body)
+        if message.html:
+            mail.add_alternative(message.html, subtype="html")
         with smtplib.SMTP(self.host, self.port, timeout=self.timeout) as smtp:
             if self.starttls:
                 smtp.starttls(context=ssl.create_default_context())

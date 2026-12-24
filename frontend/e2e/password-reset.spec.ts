@@ -11,7 +11,7 @@ async function logIn(page: Page, username: string, password: string) {
   await page.getByRole('button', { name: 'Log in' }).click();
 }
 
-test('forgot password: email link, new password, old one stops working', async ({ page }) => {
+test('forgot password: emailed button, new password, old one stops working', async ({ page }) => {
   const username = 'forgetful';
 
   await test.step('1. sign up with an email, then log out', async () => {
@@ -27,12 +27,21 @@ test('forgot password: email link, new password, old one stops working', async (
   });
 
   let link = '';
-  await test.step('3. the email arrives with a link to this app', async () => {
+  await test.step('3. the email arrives, and its button opens this app', async () => {
     const email = await latestEmailTo(emailFor(username), 'Reset your Book Vault password');
     expect(email.subject).toBe('Reset your Book Vault password');
     expect(email.body).not.toContain(PASSWORD);
-    link = email.body.match(/http\S+\/reset-password\?token=[\w-]+/)?.[0] ?? '';
-    expect(link).not.toBe('');
+    const inbox = await page.context().newPage();
+    await inbox.setContent(email.html);
+    const button = inbox.getByRole('link', { name: 'Password reset' });
+    link = (await button.getAttribute('href')) ?? '';
+    const opened = inbox.waitForEvent('popup');
+    await button.click();
+    await expect(
+      (await opened).getByRole('heading', { name: 'Choose a new password' }),
+    ).toBeVisible();
+    await (await opened).close();
+    await inbox.close();
   });
 
   await test.step('4. open it and choose a new password', async () => {

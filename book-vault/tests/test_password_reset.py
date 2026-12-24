@@ -101,6 +101,22 @@ def test_reset_request_emails_a_link(
     assert '"gal"' in message.body  # names the account
     assert DEFAULT_PASSWORD not in message.body
 
+    # The designed version: a button, and the address itself is never shown.
+    [(link, label)] = re.findall(r'<a href="([^"]+)"[^>]*>([^<]+)</a>', message.html)
+    assert label == "Password reset"
+    assert link == f"http://localhost:8080/reset-password?token={token_from(message)}"
+    assert "http" not in re.sub(r"<[^>]+>", "", message.html)
+
+
+def test_names_in_the_reset_email_are_escaped(
+    make_client: MakeClient, anon_client: TestClient, outbox: MemoryMailer
+) -> None:
+    name = '<a href="https://evil.example">click</a>'
+    assert make_client("gal").patch("/users/me", json={"display_name": name}).status_code == 200
+    anon_client.post("/auth/password-reset", json={"email": email_for("gal")})
+    html = outbox.sent[-1].html
+    assert html.count("<a ") == 1 and "&lt;a href=" in html
+
 
 def test_unknown_email_gets_the_same_answer_and_no_email(
     anon_client: TestClient, outbox: MemoryMailer
