@@ -27,7 +27,7 @@ EX2 [docs/proof/ex2/PROOF-EX2.md](docs/proof/ex2/PROOF-EX2.md), EX1
 
 ## EX3 deliverables
 
-**Live demo:** <https://68-210-102-212.sslip.io> (how it's deployed: [deploy guide](docs/deploy.md)) ·
+**Live demo:** <https://bookvault.me> (how it's deployed: [deploy guide](docs/deploy.md)) ·
 **Video:** _not recorded yet: see the [script](docs/video-script.md)_
 
 | # | Requirement | Where | How to check |

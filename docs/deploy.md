@@ -1,6 +1,6 @@
 # Live demo: deploy guide
 
-**Live demo:** <https://68-210-102-212.sslip.io>, since 2026-12-23, on an Azure VM (Ubuntu 24.04, 2 vCPUs,
+**Live demo:** <https://bookvault.me>, since 2026-12-23, on an Azure VM (Ubuntu 24.04, 2 vCPUs,
 4 GB) set up with the steps below.
 
 ## Recommendation: one small Linux VM running the same Docker Compose stack
