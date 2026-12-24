@@ -123,6 +123,15 @@ Then, in a browser:
 
 **7. Publish the URL.** Put it at the top of this file and in the README's EX3 section.
 
+### Changing the address
+
+1. At the domain's provider, add `A` records for `@` and `www` with the VM's IP. Wait until
+   `dig +short <new name>` prints that IP.
+2. In `.env`, set `SITE_ADDRESS` to the new name, `REDIRECT_FROM` to `www.<new name>, <old name>`
+   and `COVER_CONTACT` to `https://<new name>`.
+3. `docker compose up -d --wait`. Links to the old address lead to the same page on the new one;
+   everyone logs in once more, because the login cookie belongs to the old name.
+
 ### Email (password reset)
 
 Reset and "confirm your email" links need real email on the server. Any provider with SMTP works: a transactional

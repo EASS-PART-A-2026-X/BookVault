@@ -18,3 +18,9 @@
 	# Everything goes to the app's own nginx, which serves the SPA and routes /api.
 	reverse_proxy frontend:80
 }
+
+# Other names for the site, e.g. "www.example.com, 203-0-113-7.sslip.io": each gets its own
+# certificate and leads to the same page on SITE_ADDRESS. Unset = a name nobody can visit.
+{$REDIRECT_FROM:http://redirect-from.invalid} {
+	redir https://{$SITE_ADDRESS}{uri}
+}

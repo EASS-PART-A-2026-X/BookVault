@@ -16,6 +16,8 @@ services:
     image: caddy:2.10-alpine
     environment:
       SITE_ADDRESS: ${SITE_ADDRESS:?set SITE_ADDRESS in .env (the public host name, see docs/deploy.md)}
+      # Old or extra names that lead to SITE_ADDRESS, comma-separated (optional).
+      REDIRECT_FROM: ${REDIRECT_FROM:-http://redirect-from.invalid}
     ports:
       - "${HTTP_PORT:-80}:80"
       - "${HTTPS_PORT:-443}:443"
