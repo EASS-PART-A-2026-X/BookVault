@@ -45,7 +45,7 @@ EX2 [docs/proof/ex2/PROOF-EX2.md](docs/proof/ex2/PROOF-EX2.md), EX1
 
 ## Open-source contributions
 
-Five pull requests by gal amshalem ([@galamshalem](https://github.com/galamshalem)), each merged
+Six pull requests by gal amshalem ([@galamshalem](https://github.com/galamshalem)), each merged
 into the main development branch of an official open-source repository with more than 10,000 stars.
 
 | Contributor | Repository | License | Stars (date checked) | Pull request | Summary | Merge evidence |
@@ -55,6 +55,7 @@ into the main development branch of an official open-source repository with more
 | gal amshalem (@galamshalem) | [faker-js/faker](https://github.com/faker-js/faker) | [MIT](https://github.com/faker-js/faker/blob/next/LICENSE) | 15,589 (2026-12-22) | [faker-js/faker#4369](https://github.com/faker-js/faker/pull/4369), opened 2026-12-22 | Updates the contributing guide to name the current build tool, `tsdown`, and fixes the broken link to its config file | Merged into `next` (the default branch) on 2026-12-22 by @xDivisionByZerox: [`292ed4e`](https://github.com/faker-js/faker/commit/292ed4e2e0b400f1b3b15a3812fa35cbb90c0dc6) |
 | gal amshalem (@galamshalem) | [conventional-changelog/commitlint](https://github.com/conventional-changelog/commitlint) | [MIT](https://github.com/conventional-changelog/commitlint/blob/master/license.md) | 18,877 (2026-12-22) | [conventional-changelog/commitlint#5235](https://github.com/conventional-changelog/commitlint/pull/5235), opened 2026-12-22 | Corrects the `config-conventional` README: the examples name the rules that really fail, and the `header-trim` rule is documented | Merged into `master` on 2026-12-23 by @escapedcat: [`17348ef`](https://github.com/conventional-changelog/commitlint/commit/17348ef21fb55088130a66dc86a25c4bd1dfea3f) |
 | gal amshalem (@galamshalem) | [symfony/symfony](https://github.com/symfony/symfony) | [MIT](https://github.com/symfony/symfony/blob/8.3/LICENSE) | 31,510 (2026-12-24) | [symfony/symfony#70137](https://github.com/symfony/symfony/pull/70137), opened 2026-12-24 | Reviews the last two Hebrew validator messages as a native speaker and corrects the wording of one | Merged into `7.4` on 2026-12-24 by @nicolas-grekas, and from there into `8.3` (the default branch) the same day: [`6cc6832`](https://github.com/symfony/symfony/commit/6cc68328751a14ae5568d33e013d7703db9dedb3) |
+| gal amshalem (@galamshalem) | [TanStack/router](https://github.com/TanStack/router) | [MIT](https://github.com/TanStack/router/blob/main/LICENSE) | 15,498 (2026-12-25) | [TanStack/router#9392](https://github.com/TanStack/router/pull/9392), opened 2026-12-25 | Fixes a dead link in the TanStack Start middleware guide, so it opens the "Server Context & Request Handling" section | Merged into `main` on 2026-12-25 by @schiller-manuel: [`07a1652`](https://github.com/TanStack/router/commit/07a1652020ee22b7dafebaa847dae4cd8ad6ba62) |
 
 ## AI use
 
