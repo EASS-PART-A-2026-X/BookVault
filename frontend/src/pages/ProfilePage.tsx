@@ -15,7 +15,7 @@ import { ErrorBanner } from '../components/ErrorBanner';
 import { FollowButton } from '../components/FollowButton';
 import { ReviewCard } from '../components/ReviewCard';
 import { Spinner } from '../components/Spinner';
-import { usePolling } from '../hooks/usePolling';
+import { COVER_POLL_MS, usePolling } from '../hooks/usePolling';
 import { useResource } from '../hooks/useResource';
 import { describeError } from '../lib/errors';
 import { formatDate } from '../lib/format';
@@ -191,11 +191,9 @@ function BooksTab({ profile }: { profile: Profile }) {
   const books = useResource(`books@${profile.username}`, (signal) =>
     getUserBooks(profile.username, signal),
   );
-  // Covers of new books turn up within a minute.
-  usePolling(
-    books.reload,
-    books.data?.some((book) => book.cover_pending),
-  );
+  // Covers of new books turn up within seconds.
+  const coversPending = books.data?.some((book) => book.cover_pending) ?? false;
+  usePolling(books.reload, coversPending && !books.loading, COVER_POLL_MS);
   if (books.error !== undefined)
     return <ErrorBanner error={books.error} onRetry={books.reload} retrying={books.loading} />;
   if (books.data === undefined) return <Spinner label="Loading books…" />;

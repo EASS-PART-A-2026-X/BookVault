@@ -8,6 +8,7 @@ import { ErrorBanner } from '../components/ErrorBanner';
 import { Spinner } from '../components/Spinner';
 import { StarInput } from '../components/StarRating';
 import { useBook } from '../hooks/useBook';
+import { COVER_POLL_MS, usePolling } from '../hooks/usePolling';
 import { useSeries } from '../hooks/useSeries';
 import { useTropes } from '../hooks/useTropes';
 import { toUpdatePayload, valuesFromBook } from '../lib/bookForm';
@@ -44,6 +45,8 @@ function BookDetail({ id }: { id: number }) {
   const location = useLocation();
   const fromSearch = (location.state as { fromSearch?: string } | null)?.fromSearch ?? '';
   const backTo = `/${fromSearch}`;
+  // The cover of a new book turns up within seconds.
+  usePolling(reload, (book?.cover_pending ?? false) && !loading, COVER_POLL_MS);
 
   if (goneElsewhere || isNotFound(error)) return <BookNotFound id={id} />;
 

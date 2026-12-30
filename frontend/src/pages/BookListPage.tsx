@@ -5,7 +5,7 @@ import { EmptyState } from '../components/EmptyState';
 import { ErrorBanner } from '../components/ErrorBanner';
 import { Filters } from '../components/Filters';
 import { Spinner } from '../components/Spinner';
-import { usePolling } from '../hooks/usePolling';
+import { COVER_POLL_MS, usePolling } from '../hooks/usePolling';
 import { useBookFilters } from '../hooks/useBookFilters';
 import { useBooks } from '../hooks/useBooks';
 import { useSeries } from '../hooks/useSeries';
@@ -21,9 +21,9 @@ export function BookListPage() {
   const tropes = useTropes(books);
   const series = useSeries(books);
 
-  // Covers of new books turn up within a minute; those refreshes stay silent.
+  // Covers of new books turn up within seconds; those refreshes stay silent.
   const coversPending = books?.some((book) => book.cover_pending) ?? false;
-  usePolling(reload, coversPending);
+  usePolling(reload, coversPending && !loading, COVER_POLL_MS);
   const updating = loading && !coversPending;
 
   const firstLoad = books === undefined && error === undefined;

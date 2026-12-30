@@ -105,7 +105,7 @@ e2e/                  book-flow.spec.ts (7-step flow + account privacy), social.
 - **Confirm your email** is a reminder (`ConfirmEmailNotice`), never a lock. The page asks for a
   click because mail scanners open links by themselves.
 - **Book covers** come from `book.cover_url` through `pictureSrc()` and `BookCover`; the browser never
-  contacts other sites. While `cover_pending`, lists refresh with `usePolling`. Uploads go through `PictureButtons`
+  contacts other sites. While `cover_pending`, lists and the book page refresh with `usePolling` every 2 s (`COVER_POLL_MS`). Uploads go through `PictureButtons`
   with `toCoverImage()` / `toAvatarImage()` (`lib/image.ts`): they shrink the picture and drop hidden
   photo data (location).
 - **People** are shown with `<Avatar person={…} />`: their picture (`avatar_url`) or initials.
