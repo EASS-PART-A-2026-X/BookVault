@@ -147,7 +147,7 @@ e2e/                  book-flow.spec.ts (7-step flow + account privacy), social.
 - The model comes only from `AI_MODEL` (+ the provider's key env var). `fake` = offline
   keyword model (`app/fake_model.py`) for tests, e2e, CI and key-less demos.
 - `SearchPlan` mirrors the backend's filters and its own `SearchPlan` (`Genre`, rating 1–5,
-  trope rules); keep them in sync with `book-vault/app/schemas.py`.
+  trope and series rules); keep them in sync with `book-vault/app/schemas.py`.
 - Every failure maps to a status + user-facing message in `app/main.py`; never return a
   provider's error body.
 - Search limits (`app/limits.py`, `AI_LIMIT_*`) are checked after `/auth/me` and before the

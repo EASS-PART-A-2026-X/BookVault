@@ -7,6 +7,7 @@ from app.fake_model import keyword_plan
 from tests.conftest import MakeClient
 
 TROPES = ["found family", "enemies to lovers", "enemies", "slow burn"]
+SERIES = ["Dune", "Hainish Cycle"]
 
 
 @pytest.mark.parametrize(
@@ -24,11 +25,17 @@ TROPES = ["found family", "enemies to lovers", "enemies", "slow burn"]
         ("Enemies-to-Lovers romance", {"genre": "Romance", "trope": "enemies to lovers"}),
         ("books by Ursula Le Guin", {"text": "Ursula Le Guin"}),
         ("what's on my TBR?", {"read_status": "unread"}),
+        ("Unread stand-alone books", {"read_status": "unread", "book_type": "standalone"}),
+        ("books that aren't part of a series", {"book_type": "standalone"}),
+        ("books in a series", {"book_type": "series"}),
+        ("the Dune series", {"series": "Dune"}),
+        ("the Narnia series", {}),
+        ("do I have Dune?", {}),
         ("anything good?", {}),
     ],
 )
 def test_keyword_plan(question: str, expected: dict[str, object]) -> None:
-    plan = keyword_plan(question, TROPES)
+    plan = keyword_plan(question, TROPES, SERIES)
     assert plan.pop("explanation").startswith("Keyword match (offline fake model)")  # type: ignore[union-attr]
     assert plan == expected
 

@@ -13,6 +13,7 @@ const EXAMPLES = [
   'Unread fantasy with found family',
   'Sci-fi I rated five stars',
   'My favourite mysteries',
+  'Unread stand-alone books',
 ];
 
 type AskState =
@@ -28,6 +29,8 @@ function planChips(plan: SearchPlan): string[] {
   if (plan.read_status) chips.push(plan.read_status === 'read' ? 'Read' : 'Unread');
   if (plan.min_rating !== null) chips.push(`${plan.min_rating}★ and up`);
   if (plan.trope) chips.push(`Trope: ${plan.trope}`);
+  if (plan.book_type) chips.push(plan.book_type === 'series' ? 'In a series' : 'Stand-alone');
+  if (plan.series) chips.push(`Series: ${plan.series}`);
   if (plan.text) chips.push(`“${plan.text}”`);
   return chips;
 }
@@ -40,6 +43,8 @@ function listLink(plan: SearchPlan): string | null {
     read: plan.read_status ?? 'all',
     minRating: plan.min_rating,
     trope: plan.trope ?? '',
+    bookType: plan.book_type ?? '',
+    series: plan.series ?? '',
     q: plan.text ?? '',
   });
   const query = params.toString();
@@ -123,8 +128,8 @@ export function AskPage() {
             </p>
           )}
           <p id="ask-q-hint" className="hint">
-            Genre, read or unread, rating, a trope, an author or title. Only your own books are
-            searched.
+            Genre, read or unread, rating, a trope, a series or stand-alone, an author or title.
+            Only your own books are searched.
           </p>
         </div>
         <div className="ask-form__examples">

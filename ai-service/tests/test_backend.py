@@ -40,6 +40,8 @@ def test_full_plan_uses_the_backend_filter_names() -> None:
         "trope": "found family",
     }
     assert plan_to_params(plan(read_status="read"))["is_read"] == "true"
+    assert plan_to_params(plan(book_type="standalone")) == {"book_type": "standalone"}
+    assert plan_to_params(plan(series="Dune")) == {"series": "Dune"}
 
 
 @pytest.mark.parametrize(
@@ -74,6 +76,12 @@ async def test_tropes(backend: FakeBackend) -> None:
     assert await client(backend).tropes() == ["chosen one", "cozy", "found family", "quest"]
 
 
+async def test_series(backend: FakeBackend) -> None:
+    vault = client(backend)
+    assert await vault.series() == ["Dune", "Legends & Lattes"]
+    assert [b.title for b in await vault.search(plan(series="Dune"))] == ["Dune"]
+
+
 def refused(request: httpx.Request) -> httpx.Response:
     raise httpx.ConnectError("connection refused", request=request)
 
@@ -98,6 +106,8 @@ def timed_out(request: httpx.Request) -> httpx.Response:
 async def test_backend_failures_raise_backend_unavailable(handler: object) -> None:
     with pytest.raises(BackendUnavailable):
         await client(handler).tropes()
+    with pytest.raises(BackendUnavailable):
+        await client(handler).series()
     with pytest.raises(BackendUnavailable):
         await client(handler).search(plan())
 

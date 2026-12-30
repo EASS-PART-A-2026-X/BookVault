@@ -223,6 +223,9 @@ export interface SearchPlan {
   read_status: 'read' | 'unread' | null;
   min_rating: number | null;
   trope: string | null;
+  /** Stand-alone books or books in any series; null when `series` names one. */
+  book_type: BookType | null;
+  series: string | null;
   /** Author or title words, matched by the AI service (not a list filter). */
   text: string | null;
   explanation: string;

@@ -5,9 +5,9 @@ produces is a query the backend accepts.
 """
 
 from enum import Enum
-from typing import Annotated, Literal
+from typing import Annotated, Literal, Self
 
-from pydantic import BaseModel, Field, StringConstraints, field_validator
+from pydantic import BaseModel, Field, StringConstraints, field_validator, model_validator
 
 
 class Genre(str, Enum):  # noqa: UP042  (same declaration as the backend)
@@ -21,6 +21,7 @@ class Genre(str, Enum):  # noqa: UP042  (same declaration as the backend)
 
 
 TROPE_MAX_LENGTH = 50
+SERIES_MAX_LENGTH = 100
 QUESTION_MAX_LENGTH = 300
 
 
@@ -35,10 +36,23 @@ def trope_key(name: str) -> str:
     return normalize_trope(name.replace("-", " ").replace("_", " "))
 
 
+def series_key(name: str) -> str:
+    """Looser key for matching what the model wrote to a stored series: "the Dune series"
+    and "Dune" are the same series. Works for any alphabet."""
+    words = " ".join(name.replace("-", " ").split()).casefold()
+    return words.removeprefix("the ").removesuffix(" series") or words
+
+
 class SearchPlan(BaseModel):
     """The filters that answer the reader's question. Leave a field null when the
     question doesn't ask for it; never guess."""
 
+    # First on purpose: the model writes the fields in this order. With the explanation last,
+    # Claude Haiku often named a series there and left the filter itself empty (eval/results.md).
+    explanation: str = Field(
+        max_length=300,
+        description="One short sentence telling the reader how the question was understood.",
+    )
     genre: Genre | None = Field(
         default=None, description="Only when the question names or clearly implies a genre."
     )
@@ -66,6 +80,21 @@ class SearchPlan(BaseModel):
             "question names no trope or none of the reader's tropes matches it."
         ),
     )
+    book_type: Literal["standalone", "series"] | None = Field(
+        default=None,
+        description=(
+            '"standalone" for books that are not part of a series, "series" for books in '
+            "any series. Null when the question doesn't ask, or names one series."
+        ),
+    )
+    series: str | None = Field(
+        default=None,
+        max_length=SERIES_MAX_LENGTH,
+        description=(
+            "One series the question names, spelled exactly like one returned by "
+            "list_my_series. Null if it names no series or the reader doesn't have it."
+        ),
+    )
     text: str | None = Field(
         default=None,
         max_length=100,
@@ -73,10 +102,6 @@ class SearchPlan(BaseModel):
             "An author or title (or part of one) the question names, e.g. 'Tolkien' or "
             "'Dune'. Null otherwise."
         ),
-    )
-    explanation: str = Field(
-        max_length=300,
-        description="One short sentence telling the reader how the question was understood.",
     )
 
     @field_validator("trope")
@@ -86,12 +111,21 @@ class SearchPlan(BaseModel):
             return None
         return normalize_trope(value) or None
 
-    @field_validator("text")
+    @field_validator("text", "series")
     @classmethod
     def _strip_text(cls, value: str | None) -> str | None:
         if value is None:
             return None
         return " ".join(value.split()) or None
+
+    @model_validator(mode="after")
+    def _one_series_is_enough(self) -> Self:
+        """A named series already means "in a series"."""
+        if self.series is not None:
+            if self.book_type == "standalone":
+                raise ValueError("a stand-alone book has no series: set one of them to null")
+            self.book_type = None
+        return self
 
 
 Question = Annotated[
@@ -115,6 +149,8 @@ class VaultBook(BaseModel):
     is_read: bool
     review: str | None
     tropes: list[str]
+    book_type: Literal["standalone", "series"] | None = None
+    series_name: str | None = None
     created_at: str
     updated_at: str
 

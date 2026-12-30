@@ -27,11 +27,14 @@ def ev() -> ModuleType:
 def test_dataset_is_valid_and_sized_as_required(ev: ModuleType) -> None:
     dataset = ev.load_dataset()
     assert 15 <= len(dataset.cases) <= 30
-    # Every expected trope exists in the demo vault the eval runs against.
+    # Every expected trope and series exists in the demo vault the eval runs against.
     vault_tropes = {t for b in ev.load_vault() for t in b.tropes}
+    vault_series = {b.series_name for b in ev.load_vault()}  # None: not in a series
     for case in dataset.cases:
         for trope in case.expected_output["expected"].allowed["trope"]:
             assert trope is None or trope in vault_tropes, case.name
+        for series in case.expected_output["expected"].allowed["series"]:
+            assert series in vault_series, case.name
 
 
 def test_unknown_expected_field_is_rejected(ev: ModuleType) -> None:
@@ -93,7 +96,7 @@ def test_wrong_plan_can_still_return_the_right_books(ev: ModuleType) -> None:
 
 def test_fake_model_run_end_to_end(ev: ModuleType, tmp_path: Path) -> None:
     result = ev.run("fake", concurrency=4, timeout=10)
-    assert result["cases"] == 26
+    assert result["cases"] == 30
     assert all(r["error"] is None for r in result["rows"])
     summary = ev.summarize(result)
     assert 0 < summary["results_match"] <= 1

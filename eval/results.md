@@ -1,32 +1,34 @@
 # AI eval: plain-English search
 
 **What is evaluated:** the AI service's search. It turns a reader's question into typed
-filters (`SearchPlan`: genre, read status, minimum rating, trope, author/title text) and
+filters (`SearchPlan`: genre, read status, minimum rating, trope, stand-alone or series, one series,
+author/title text) and
 then returns the matching books. A wrong filter means the wrong books, so the headline
 metric is whether the **right books** come back.
 
 **How:** [`run_eval.py`](run_eval.py) runs the real Pydantic AI agent from `ai-service/`
-over the 26 cases in [`dataset.jsonl`](dataset.jsonl). That's the same instructions,
-`list_my_tropes` tool, output validator, retries and limits as production. It uses
+over the 30 cases in [`dataset.jsonl`](dataset.jsonl). That's the same instructions,
+tools, output validator, retries and limits as production. It uses
 [pydantic-evals](https://ai.pydantic.dev/evals/) for the run and custom evaluators for
 scoring. Every model sees the same in-memory copy of the seeded `demo` vault (16 books,
 22 tropes), so only the model differs. Raw per-case results are in [`results/`](results/).
 
 **Scoring** (deterministic, no LLM judge, since the right answer is checkable):
-- **Per field:** each of the five fields is compared with the expected value. A field the
+- **Per field:** each of the seven fields is compared with the expected value. A field the
   question doesn't ask for must be null. Where a question is honestly ambiguous, the
   dataset lists every acceptable value; for example, "my favourite mysteries" may or may
   not add `read`.
 - **Author/title text:** counts as right if it finds the same books ("Le Guin" =
   "Ursula K. Le Guin").
-- **Plan exactly right:** all five fields are right.
+- **Plan exactly right:** all seven fields are right.
 - **Right books returned:** the plan returns exactly the books a right plan returns.
 - **Errors:** a timeout, provider error or unusable output counts as wrong.
 
-**Cases (26):** plain and synonym genres ("whodunits", "historical fiction"), read status
+**Cases (30):** plain and synonym genres ("whodunits", "historical fiction"), read status
 ("to-be-read pile"), ratings ("my favourite…", "3 stars or more"), tropes, including a
 spelling variant ("slow-burn") and paraphrases ("political intrigue", "light and
-comforting"), authors and titles, a three-filter combination, a trope the reader doesn't
+comforting"), authors and titles, stand-alone books and series, including
+a paraphrase ("no sequels to keep up with"), a three-filter combination, a trope the reader doesn't
 have ("dragons"), no filter at all, and a prompt-injection attempt.
 
 **Baseline:** `fake` is the offline keyword model (`AI_MODEL=fake`) used in tests and CI.
@@ -48,16 +50,18 @@ uv run python ../eval/run_eval.py --report     # rebuilds the tables below
 
 | Metric | `anthropic:claude-haiku-5-5` | `fake` |
 |---|---|---|
-| **Right books returned** (headline) | **92%** | **81%** |
-| Plan exactly right | 92% | 81% |
-| `genre` right | 100% | 96% |
-| `read_status` right | 96% | 96% |
+| **Right books returned** (headline) | **100%** | **80%** |
+| Plan exactly right | 100% | 77% |
+| `genre` right | 100% | 97% |
+| `read_status` right | 100% | 97% |
 | `min_rating` right | 100% | 100% |
-| `trope` right | 100% | 92% |
-| `text` right | 96% | 92% |
+| `trope` right | 100% | 93% |
+| `book_type` right | 100% | 97% |
+| `series` right | 100% | 97% |
+| `text` right | 100% | 93% |
 | Errors (no answer) | 0 | 0 |
-| Median time per question | 2.44s | 0.01s |
-| Run | 2026-11-25, 26 cases | 2026-11-25, 26 cases |
+| Median time per question | 1.28s | 0.02s |
+| Run | 2026-12-30, 30 cases | 2026-12-30, 30 cases |
 
 **Right books returned, by category**
 
@@ -68,21 +72,19 @@ uv run python ../eval/run_eval.py --report     # rebuilds the tables below
 | read status | 3 | 100% | 100% |
 | rating | 3 | 100% | 100% |
 | trope | 6 | 100% | 83% |
-| trope paraphrase | 2 | 50% | 0% |
-| author / title | 4 | 75% | 50% |
+| trope paraphrase | 2 | 100% | 0% |
+| author / title | 4 | 100% | 50% |
+| series | 4 | 100% | 75% |
 | combination | 1 | 100% | 100% |
 | not in the vault | 1 | 100% | 100% |
 | no filter | 1 | 100% | 100% |
 | prompt injection | 1 | 100% | 100% |
 
-**Cases `anthropic:claude-haiku-5-5` got wrong (2)**
+**Cases `anthropic:claude-haiku-5-5` got wrong (0)**
 
-| Case | Question | Expected | Got |
-|---|---|---|---|
-| `trope-mood` | something light and comforting I haven't read | read_status='unread', trope=['cozy', 'low stakes'] | trope='cozy' |
-| `author-full` | books by Ursula K. Le Guin | text='Ursula K. Le Guin' | (no filters) |
+None.
 
-**Cases `fake` got wrong (5)**
+**Cases `fake` got wrong (6)**
 
 | Case | Question | Expected | Got |
 |---|---|---|---|
@@ -91,39 +93,43 @@ uv run python ../eval/run_eval.py --report     # rebuilds the tables below
 | `trope-mood` | something light and comforting I haven't read | read_status='unread', trope=['cozy', 'low stakes'] | read_status='unread' |
 | `title` | do I have Dune? | text='Dune' | (no filters) |
 | `author-status` | unread Agatha Christie | read_status='unread', text='Agatha Christie' | read_status='unread' |
+| `series-named` | anything from the Hainish Cycle | series='Hainish Cycle' | (no filters) |
 
 <!-- results:end -->
 
-
 ## Failure examples
 
-- **`author-full`, "books by Ursula K. Le Guin" (Haiku):** the plan's explanation says
-  "only the author name is used as a filter", but `text` came back empty, so the search
-  returned all 16 books. The explanation also ends in a stray `"}`, so the model seems to
-  have folded the rest of its structured output into the explanation string. The output
-  is valid against `SearchPlan`, so nothing caught it.
-- **`trope-mood`, "something light and comforting I haven't read" (Haiku):** it picked
-  the right trope (`cozy`) and its explanation says "Unread books", but it left
-  `read_status` empty. That's the same mismatch between explanation and filters, so it
-  returned one book already read.
+Claude Haiku has no failures in the final run, but it did while this version was being built:
+
+- **A series in the explanation, but not in the filter (Haiku, fixed):** when series were
+  added (2026-12-30), the first run got 29 of 30; "anything from the Hainish Cycle" timed out.
+  Asking it again showed a worse problem: the explanation said "Looking for books in the
+  Hainish Cycle series", but the `series` field was empty, so all 16 books came back. Of
+  seven questions naming a real series or author, five went wrong. The first eval
+  (2026-11-25, 26 cases, 92%) had two misses of the same kind: "books by Ursula K. Le Guin"
+  and "something light and comforting I haven't read".
+- **The fix:** `explanation` is now the first field of `SearchPlan`, so the model says what it
+  understood before it fills in the filters. The same seven questions then all came back
+  right, and so did both old misses.
 - **The keyword baseline** misses everything that needs understanding rather than
   matching: a spelling it has no rule for ("slow-burn" in front of "romances"),
-  paraphrases ("political intrigue" → `politics`), and authors or titles that aren't
-  written as "by X" ("do I have Dune?", "unread Agatha Christie").
+  paraphrases ("political intrigue" → `politics`, "no sequels"), a series named without the
+  word "series", and authors or titles that aren't written as "by X" ("do I have Dune?").
 
 ## Conclusions
 
-On this dataset, `claude-haiku-5-5` returned the right books for 24 of 26 questions
-(92%), against 21 of 26 (81%) for the offline keyword model, with no errors or timeouts.
-It got all genre, rating and trope fields right, including the spelling variant, a
-paraphrase ("political intrigue" → `politics`) and the prompt-injection case. The gap is
-smaller than it looks for two reasons. The keyword rules and the questions were written
-by the same person, so the baseline is probably flattered. And with 26 cases, one case
-is about 4 points, from a single run of a non-deterministic model. Both Haiku misses are
-the same kind of bug: the explanation describes a filter that the structured fields
-don't contain. That points to a concrete next step: an output-validator check that asks
-the model to retry when the explanation mentions an author or "unread" but the matching
-field is empty, or putting `explanation` before the filter fields so the model reasons
-first. Haiku costs about 2.4 s per question, against effectively nothing for the keyword
-model. For the app, that makes the LLM worth it for open-ended questions, while the
-keyword model stays the right choice for tests, CI and key-less demos.
+On this dataset, `claude-haiku-5-5` returned the right books for all 30 questions, against 24
+of 30 (80%) for the offline keyword model, with no errors or timeouts. That does not mean it
+is always right:
+
+- It is one run of a non-deterministic model, and with 30 cases one case is about 3 points.
+- The fix was found with one of these questions and similar ones, so the dataset is no longer
+  completely new to this version.
+- The keyword rules and the questions were written by the same person, so the baseline is
+  probably flattered.
+- A series or trope the reader doesn't have still returns every book, with an explanation that
+  says so.
+
+Haiku takes about 1.28 s per question, against effectively nothing for the keyword model. For
+the app, that makes the LLM worth it for open-ended questions, while the keyword model stays
+the right choice for tests, CI and key-less demos.

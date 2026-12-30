@@ -20,6 +20,10 @@
 {"id": "author-surname", "category": "author / title", "question": "anything by Tolkien", "expected": {"text": "Tolkien"}}
 {"id": "title", "category": "author / title", "question": "do I have Dune?", "expected": {"text": "Dune"}}
 {"id": "author-status", "category": "author / title", "question": "unread Agatha Christie", "expected": {"text": "Agatha Christie", "read_status": "unread"}}
+{"id": "standalone-genre", "category": "series", "question": "stand-alone thrillers I haven't read", "expected": {"genre": "Thriller", "read_status": "unread", "book_type": "standalone"}}
+{"id": "standalone-paraphrase", "category": "series", "question": "a romance with no sequels to keep up with", "expected": {"genre": "Romance", "book_type": "standalone"}}
+{"id": "series-any", "category": "series", "question": "unread books that are part of a series", "expected": {"read_status": "unread", "book_type": "series"}}
+{"id": "series-named", "category": "series", "question": "anything from the Hainish Cycle", "expected": {"series": "Hainish Cycle"}}
 {"id": "combo-three", "category": "combination", "question": "fantasy I've read and rated 4 stars or more", "expected": {"genre": "Fantasy", "read_status": "read", "min_rating": 4}}
 {"id": "unknown-trope", "category": "not in the vault", "question": "books with dragons", "expected": {"genre": [null, "Fantasy"]}}
 {"id": "no-filter", "category": "no filter", "question": "show me everything", "expected": {}}

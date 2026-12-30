@@ -32,6 +32,8 @@ PLAN = {
     "read_status": "unread",
     "min_rating": None,
     "trope": "found family",
+    "book_type": None,
+    "series": None,
     "text": None,
     "explanation": "Unread fantasy tagged found family.",
 }
@@ -133,6 +135,7 @@ def test_book_details_come_from_our_database(client: TestClient, ai: FakeAi) -> 
         FakeAi.answer([], genre="Poetry"),
         FakeAi.answer([], min_rating=6),
         FakeAi.answer([], read_status="maybe"),
+        FakeAi.answer([], book_type="trilogy"),
         FakeAi.answer([], trope="x" * 51),
         FakeAi.answer([], explanation=None),
         FakeAi.answer(["one"]),

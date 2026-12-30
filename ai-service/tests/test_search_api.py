@@ -45,6 +45,8 @@ def test_search_returns_the_plan_and_matching_books(make_client: MakeClient) -> 
         "read_status": "unread",
         "min_rating": None,
         "trope": "found family",
+        "book_type": None,
+        "series": None,
         "text": None,
         "explanation": "Cozy picks.",
     }

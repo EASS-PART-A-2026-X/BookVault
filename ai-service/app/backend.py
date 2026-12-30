@@ -28,7 +28,7 @@ class NotLoggedIn(BackendError):
 
 _books = TypeAdapter(list[VaultBook])
 _me = TypeAdapter(dict[str, object])
-_tropes = TypeAdapter(list[dict[str, object]])
+_names = TypeAdapter(list[dict[str, object]])
 
 
 def plan_to_params(plan: SearchPlan) -> dict[str, str | int]:
@@ -42,6 +42,10 @@ def plan_to_params(plan: SearchPlan) -> dict[str, str | int]:
         params["min_rating"] = plan.min_rating
     if plan.trope is not None:
         params["trope"] = plan.trope
+    if plan.book_type is not None:
+        params["book_type"] = plan.book_type
+    if plan.series is not None:
+        params["series"] = plan.series
     return params
 
 
@@ -92,11 +96,17 @@ class VaultClient:
 
     async def tropes(self) -> list[str]:
         """Names of the tropes on the reader's books."""
+        return await self._name_list("/tropes")
+
+    async def series(self) -> list[str]:
+        """Names of the reader's series."""
+        return await self._name_list("/series")
+
+    async def _name_list(self, path: str) -> list[str]:
         try:
-            rows = _tropes.validate_python(await self._get("/tropes"))
-            return [str(row["name"]) for row in rows]
+            return [str(row["name"]) for row in _names.validate_python(await self._get(path))]
         except (ValidationError, KeyError) as exc:
-            raise BackendUnavailable("Unexpected /tropes response") from exc
+            raise BackendUnavailable(f"Unexpected {path} response") from exc
 
     async def search(self, plan: SearchPlan) -> list[VaultBook]:
         """Run the plan: the backend filters, then the title/author text match here."""

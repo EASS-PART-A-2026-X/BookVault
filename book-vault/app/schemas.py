@@ -415,6 +415,8 @@ class SearchPlan(BaseModel):
     read_status: Literal["read", "unread"] | None
     min_rating: Rating | None
     trope: TropeName | None
+    book_type: BookType | None
+    series: SeriesName | None
     text: Annotated[str, StringConstraints(max_length=100)] | None
     explanation: Annotated[str, StringConstraints(max_length=300)]
 

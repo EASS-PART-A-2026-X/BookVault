@@ -16,6 +16,8 @@ function plan(overrides: Partial<SearchPlan> = {}): SearchPlan {
     read_status: null,
     min_rating: null,
     trope: null,
+    book_type: null,
+    series: null,
     text: null,
     explanation: 'Test plan.',
     ...overrides,
@@ -90,6 +92,22 @@ describe('ask your vault', () => {
     expect(await screen.findByText('“tolkien”')).toBeInTheDocument();
     await user.click(screen.getByRole('link', { name: 'Open these filters in your list' }));
     expect(screen.getByTestId('location')).toHaveTextContent('/?q=tolkien');
+  });
+
+  it.each([
+    [{ book_type: 'standalone' as const }, 'Stand-alone', '/?type=standalone'],
+    [{ book_type: 'series' as const }, 'In a series', '/?type=series'],
+    [{ series: 'חולית' }, 'Series: חולית', `/?series=${encodeURIComponent('חולית')}`],
+  ])('understands series: %o', async (understood, chip, url) => {
+    askVault.mockResolvedValue(answer(understood));
+    const { user } = await renderApp('/ask');
+    await user.type(screen.getByLabelText('Your question'), 'series');
+    await user.click(screen.getByRole('button', { name: 'Ask' }));
+
+    const chips = await screen.findByRole('list', { name: 'Understood as' });
+    expect(within(chips).getByText(chip)).toBeInTheDocument();
+    await user.click(screen.getByRole('link', { name: 'Open these filters in your list' }));
+    expect(screen.getByTestId('location')).toHaveTextContent(url);
   });
 
   it('asks an example question with one click', async () => {

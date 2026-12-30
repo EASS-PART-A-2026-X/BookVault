@@ -37,6 +37,7 @@ def book(
     rating: int | None = None,
     is_read: bool = False,
     tropes: list[str] | None = None,
+    series: str | None = None,
 ) -> dict[str, Any]:
     return {
         "id": id,
@@ -47,6 +48,8 @@ def book(
         "is_read": is_read,
         "review": None,
         "tropes": tropes or [],
+        "book_type": "series" if series else "standalone",
+        "series_name": series,
         "created_at": "2026-11-25T10:00:00Z",
         "updated_at": "2026-11-25T10:00:00Z",
     }
@@ -62,8 +65,24 @@ DEFAULT_BOOKS = [
         is_read=True,
         tropes=["found family", "quest"],
     ),
-    book(2, "Dune", "Frank Herbert", "Sci-Fi", rating=4, is_read=True, tropes=["chosen one"]),
-    book(3, "Legends & Lattes", "Travis Baldree", "Fantasy", tropes=["found family", "cozy"]),
+    book(
+        2,
+        "Dune",
+        "Frank Herbert",
+        "Sci-Fi",
+        rating=4,
+        is_read=True,
+        tropes=["chosen one"],
+        series="Dune",
+    ),
+    book(
+        3,
+        "Legends & Lattes",
+        "Travis Baldree",
+        "Fantasy",
+        tropes=["found family", "cozy"],
+        series="Legends & Lattes",
+    ),
     book(4, "Gone Girl", "Gillian Flynn", "Thriller", rating=3, is_read=True),
 ]
 
@@ -92,6 +111,9 @@ class FakeBackend:
             return httpx.Response(
                 200, json=[{"name": n, "book_count": c} for n, c in sorted(counts.items())]
             )
+        if path == "/series":
+            names = sorted({b["series_name"] for b in self.books if b["series_name"]})
+            return httpx.Response(200, json=[{"name": n, "book_count": 1} for n in names])
         if path == "/books":
             q = request.url.params
             result = [
@@ -101,6 +123,8 @@ class FakeBackend:
                 and ("is_read" not in q or b["is_read"] == (q["is_read"] == "true"))
                 and ("min_rating" not in q or (b["rating"] or 0) >= int(q["min_rating"]))
                 and ("trope" not in q or q["trope"] in b["tropes"])
+                and ("book_type" not in q or b["book_type"] == q["book_type"])
+                and ("series" not in q or b["series_name"] == q["series"])
             ]
             return httpx.Response(200, json=result)
         return httpx.Response(404, json={"detail": "Not Found"})

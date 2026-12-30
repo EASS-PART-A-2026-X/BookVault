@@ -1,8 +1,8 @@
 """AI_MODEL=fake: an offline, deterministic stand-in for a real LLM.
 
 It is a Pydantic AI FunctionModel, so it goes through exactly the same agent, tool call,
-output validation and error handling as a real model: it first calls list_my_tropes,
-then answers with a SearchPlan built from keyword rules.
+output validation and error handling as a real model: it first calls list_my_tropes
+and list_my_series, then answers with a SearchPlan built from keyword rules.
 
 Used for: e2e tests and CI (no key, no network, same answer every time), running the
 demo without a key, and as the keyword baseline in the eval (eval/). It is NOT smart:
@@ -20,7 +20,7 @@ from pydantic_ai.messages import (
 )
 from pydantic_ai.models.function import AgentInfo, FunctionModel
 
-from app.schemas import trope_key
+from app.schemas import series_key, trope_key
 
 GENRE_WORDS: list[tuple[str, str]] = [
     (r"\bsci[- ]?fi\b|\bscience fiction\b|\bsf\b|\bspace opera\b", "Sci-Fi"),
@@ -42,6 +42,10 @@ RATINGS: list[tuple[str, int]] = [
     (r"\b(2|two)[- ]stars?\b", 2),
     (r"\bfavou?rites?\b|\bloved\b|\bbest\b|\bhighly rated\b|\btop[- ]rated\b", 4),
 ]
+STANDALONE = r"\bstand[- ]?alones?\b"
+# Checked in this order: "not part of a series" also contains "part of a series".
+NOT_IN_SERIES = r"\b(not|aren'?t|isn'?t) (in|part of) (a|any) series\b"
+IN_SERIES = r"\b(in|part of) (a|any) series\b"
 # "books by Ursula Le Guin" -> "Ursula Le Guin" (up to a comma or a filter word).
 BY_AUTHOR = re.compile(
     r"\bby ([a-z][\w.' -]*?)(?=,|\.|\?|$| that | which | with | i | rated | unread| read)",
@@ -49,7 +53,7 @@ BY_AUTHOR = re.compile(
 )
 
 
-def keyword_plan(question: str, tropes: list[str]) -> dict[str, object]:
+def keyword_plan(question: str, tropes: list[str], series: list[str]) -> dict[str, object]:
     q = question.lower()
     plan: dict[str, object] = {}
     for pattern, genre in GENRE_WORDS:
@@ -69,6 +73,14 @@ def keyword_plan(question: str, tropes: list[str]) -> dict[str, object]:
     found = [t for t in tropes if f" {trope_key(t)} " in q_key]
     if found:
         plan["trope"] = max(found, key=len)
+    if re.search(STANDALONE, q) or re.search(NOT_IN_SERIES, q):
+        plan["book_type"] = "standalone"
+    elif re.search(IN_SERIES, q):
+        plan["book_type"] = "series"
+    elif re.search(r"\bseries\b", q):  # "the Dune series"; just "Dune" may be the title
+        named = [s for s in series if f" {series_key(s)} " in f" {q.replace('-', ' ')} "]
+        if named:
+            plan["series"] = max(named, key=len)
     if match := BY_AUTHOR.search(question):
         plan["text"] = match.group(1).strip()
     described = ", ".join(f"{k}={v}" for k, v in plan.items()) or "no filters"
@@ -84,19 +96,22 @@ def _question(messages: list[ModelMessage]) -> str:
     return ""  # pragma: no cover  (the agent always sends the question first)
 
 
-def _tropes(messages: list[ModelMessage]) -> list[str] | None:
+def _tool_answer(messages: list[ModelMessage], tool: str) -> list[str] | None:
     for message in messages:
         for part in message.parts:
-            if isinstance(part, ToolReturnPart) and part.tool_name == "list_my_tropes":
+            if isinstance(part, ToolReturnPart) and part.tool_name == tool:
                 return [str(t) for t in part.content]  # type: ignore[union-attr]
     return None
 
 
 def _respond(messages: list[ModelMessage], info: AgentInfo) -> ModelResponse:
-    tropes = _tropes(messages)
-    if tropes is None:  # first turn: look up the reader's tropes, like a real model would
-        return ModelResponse(parts=[ToolCallPart("list_my_tropes", {})])
-    plan = keyword_plan(_question(messages), tropes)
+    tropes = _tool_answer(messages, "list_my_tropes")
+    series = _tool_answer(messages, "list_my_series")
+    if tropes is None or series is None:  # first turn: look them up, like a real model would
+        return ModelResponse(
+            parts=[ToolCallPart("list_my_tropes", {}), ToolCallPart("list_my_series", {})]
+        )
+    plan = keyword_plan(_question(messages), tropes, series)
     return ModelResponse(parts=[ToolCallPart(info.output_tools[0].name, plan)])
 
 

@@ -23,7 +23,7 @@ POST /search            Cookie: bv_session=<the reader's session>
 ```json
 {
   "plan": {"genre": "Fantasy", "read_status": "unread", "min_rating": null,
-           "trope": "found family", "text": null,
+           "trope": "found family", "book_type": null, "series": null, "text": null,
            "explanation": "Unread fantasy books tagged found family."},
   "books": [{"id": 3, "title": "Legends & Lattes", "author": "Travis Baldree", "...": "..."}]
 }
@@ -34,12 +34,13 @@ How it works ([app/agent.py](app/agent.py)):
 1. The agent's `output_type` is `SearchPlan`, so the model must answer with typed
    filters. Pydantic validates them: genre from the backend's enum, rating 1–5. An
    invalid answer goes back to the model to fix (up to 2 retries).
-2. The tool `list_my_tropes` reads the reader's real tropes from the backend.
-3. An output validator snaps the trope to the reader's spelling ("Found-Family" becomes
-   "found family"). If the trope isn't one of theirs, it sends it back to the model
-   (`ModelRetry`) with the list to choose from.
-4. The service runs the plan as `GET /books?genre=…&is_read=…&min_rating=…&trope=…`
-   with the reader's cookie, then matches `text` against title and author.
+2. The tools `list_my_tropes` and `list_my_series` read the reader's real tropes and
+   series names from the backend.
+3. An output validator snaps the trope and the series to the reader's spelling
+   ("Found-Family" becomes "found family", "the dune series" becomes "Dune"). If one isn't
+   theirs, it sends it back to the model (`ModelRetry`) with the list to choose from.
+4. The service runs the plan as
+   `GET /books?genre=…&is_read=…&min_rating=…&trope=…&book_type=…&series=…` with the reader's cookie, then matches `text` against title and author.
 
 Each run is capped at 5 model requests (`UsageLimits`) and at `AI_TIMEOUT_SECONDS`.
 

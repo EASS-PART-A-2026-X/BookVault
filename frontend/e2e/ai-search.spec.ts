@@ -33,8 +33,16 @@ test('ask your vault in plain English', async ({ page, browser }) => {
       rating: 5,
       is_read: true,
       tropes: ['found family', 'quest'],
+      book_type: 'standalone',
     });
-    await addBook(page, { title: 'Dune', author: 'Frank Herbert', genre: 'Sci-Fi', rating: 4 });
+    await addBook(page, {
+      title: 'Dune Messiah',
+      author: 'Frank Herbert',
+      genre: 'Sci-Fi',
+      rating: 4,
+      book_type: 'series',
+      series_name: 'Dune',
+    });
   });
 
   await test.step('2. ask: the answer is a plan and only matching books', async () => {
@@ -69,7 +77,20 @@ test('ask your vault in plain English', async ({ page, browser }) => {
     ]);
   });
 
-  await test.step('5. invalid input: an empty question is caught before any request', async () => {
+  await test.step('5. search by series, or for stand-alone books', async () => {
+    const books = page.getByRole('list', { name: 'Matching books' }).getByRole('link');
+    await ask(page, 'the Dune series');
+    const understood = page.getByRole('list', { name: 'Understood as' });
+    await expect(understood.getByText('Series: Dune')).toBeVisible();
+    await expect(books).toHaveText(['Dune Messiah']);
+    await ask(page, 'stand-alone books');
+    await expect(books).toHaveText(['The Hobbit']);
+    await page.getByRole('link', { name: 'Open these filters in your list' }).click();
+    await expect(page).toHaveURL(/type=standalone/);
+    await page.goto('/ask');
+  });
+
+  await test.step('6. invalid input: an empty question is caught before any request', async () => {
     let called = false;
     page.on('request', (r) => {
       if (r.url().includes('/api/ai/')) called = true;
@@ -82,7 +103,7 @@ test('ask your vault in plain English', async ({ page, browser }) => {
     expect(direct.status()).toBe(422);
   });
 
-  await test.step("6. another reader's AI search never sees these books", async () => {
+  await test.step("7. another reader's AI search never sees these books", async () => {
     const context = await browser.newContext();
     const other = await context.newPage();
     await signUp(other, 'otherreader');
@@ -92,7 +113,7 @@ test('ask your vault in plain English', async ({ page, browser }) => {
     await context.close();
   });
 
-  await test.step('7. logged out: the backend refuses (401)', async () => {
+  await test.step('8. logged out: the backend refuses (401)', async () => {
     const anonymous = await browser.newContext();
     const response = await anonymous.request.post(
       `${test.info().project.use.baseURL}/api/ai/search`,

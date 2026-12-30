@@ -12,11 +12,12 @@ copy of the seeded `demo` vault (book-vault/app/seed_data.json), so every model 
 same 16 books and 22 tropes and the scores depend on the model alone.
 
 Scores per case (pydantic-evals evaluators):
-- field_genre / field_read_status / field_min_rating / field_trope / field_text: the field
-  is right. `expected` may list several acceptable values; a field not listed must be
-  null. `text` counts as right when it matches the same books as the expected text
-  (so "Le Guin" and "Ursula K. Le Guin" are equally right).
-- plan_exact: all five fields right.
+- field_genre / field_read_status / field_min_rating / field_trope / field_book_type /
+  field_series / field_text: the field is right. `expected` may list several
+  acceptable values; a field not listed must be null. `text` counts as right when it
+  matches the same books as the expected text (so "Le Guin" and "Ursula K. Le Guin" are
+  equally right).
+- plan_exact: all seven fields right.
 - results_match (headline metric): the plan returns exactly the books a right plan returns.
 A case whose run raises (provider error, timeout, unusable output) counts as a failure.
 """
@@ -54,7 +55,7 @@ RESULTS_DIR = EVAL_DIR / "results"
 RESULTS_MD = EVAL_DIR / "results.md"
 SEED_FILE = ROOT / "book-vault" / "app" / "seed_data.json"
 SEED_USER = "demo"
-FIELDS = ("genre", "read_status", "min_rating", "trope", "text")
+FIELDS = ("genre", "read_status", "min_rating", "trope", "book_type", "series", "text")
 SESSION = "eval-session"
 
 
@@ -74,6 +75,8 @@ def load_vault() -> list[VaultBook]:
             is_read=b.get("is_read", False),
             review=b.get("review"),
             tropes=sorted(" ".join(t.split()).lower() for t in b.get("tropes", [])),
+            book_type=b.get("book_type"),
+            series_name=b.get("series_name"),
             created_at="2026-01-01T00:00:00",
             updated_at="2026-01-01T00:00:00",
         )
@@ -82,7 +85,7 @@ def load_vault() -> list[VaultBook]:
 
 
 def filter_books(books: list[VaultBook], params: dict[str, Any]) -> list[VaultBook]:
-    """The backend's GET /books filters (genre, is_read, min_rating, trope)."""
+    """The backend's GET /books filters (genre, is_read, min_rating, trope, book_type, series)."""
     return [
         b
         for b in books
@@ -90,6 +93,8 @@ def filter_books(books: list[VaultBook], params: dict[str, Any]) -> list[VaultBo
         and ("is_read" not in params or b.is_read == (str(params["is_read"]) == "true"))
         and ("min_rating" not in params or (b.rating or 0) >= int(params["min_rating"]))
         and ("trope" not in params or params["trope"] in b.tropes)
+        and ("book_type" not in params or b.book_type == params["book_type"])
+        and ("series" not in params or b.series_name == params["series"])
     ]
 
 
@@ -97,6 +102,9 @@ def vault_transport(books: list[VaultBook]) -> httpx.MockTransport:
     def handle(request: httpx.Request) -> httpx.Response:
         if request.url.path == "/tropes":
             names = sorted({t for b in books for t in b.tropes})
+            return httpx.Response(200, json=[{"name": n, "book_count": 1} for n in names])
+        if request.url.path == "/series":
+            names = sorted({b.series_name for b in books if b.series_name})
             return httpx.Response(200, json=[{"name": n, "book_count": 1} for n in names])
         if request.url.path == "/books":
             found = filter_books(books, dict(request.url.params))

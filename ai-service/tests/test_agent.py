@@ -37,7 +37,8 @@ async def test_test_model_calls_the_tool_and_returns_a_typed_plan(backend: FakeB
     )
     plan = await run(model, backend)
     assert plan == SearchPlan(genre=Genre.FANTASY, read_status="unread", explanation="Hi.")
-    assert "/tropes" in backend.paths()  # the tool read the reader's real tropes
+    # The tools read the reader's real tropes and series.
+    assert {"/tropes", "/series"} <= set(backend.paths())
 
 
 async def test_the_question_and_instructions_reach_the_model(backend: FakeBackend) -> None:
@@ -45,7 +46,7 @@ async def test_the_question_and_instructions_reach_the_model(backend: FakeBacken
 
     def respond(messages: list[ModelMessage], info: AgentInfo) -> ModelResponse:
         seen.extend(messages)
-        assert [t.name for t in info.function_tools] == ["list_my_tropes"]
+        assert [t.name for t in info.function_tools] == ["list_my_tropes", "list_my_series"]
         return final(info)
 
     await run(FunctionModel(respond), backend, "cozy fantasy I haven't read")
@@ -88,6 +89,33 @@ async def test_unknown_trope_is_sent_back_with_the_choices(backend: FakeBackend)
     assert plan.trope is None
     assert '"dragons" is not one of the reader\'s tropes' in retries[0]
     assert '"found family"' in retries[0]
+
+
+async def test_series_spelling_is_snapped_to_the_readers(backend: FakeBackend) -> None:
+    plan = await run(plan_model(series="the dune series"), backend)
+    assert (plan.series, plan.book_type) == ("Dune", None)
+
+
+async def test_unknown_trope_and_series_are_sent_back_together(backend: FakeBackend) -> None:
+    retries: list[str] = []
+
+    def respond(messages: list[ModelMessage], info: AgentInfo) -> ModelResponse:
+        last = messages[-1].parts[-1]
+        if isinstance(last, ToolReturnPart) and last.tool_name == info.output_tools[0].name:
+            retries.append(str(last.content))
+            return final(info, explanation="You have no Narnia books.")
+        return final(info, trope="dragons", series="Narnia")
+
+    plan = await run(FunctionModel(respond), backend)
+    assert (plan.trope, plan.series, len(retries)) == (None, None, 1)
+    assert '"Narnia" is not one of the reader\'s series' in retries[0]
+    assert '"Dune", "Legends & Lattes"' in retries[0]
+    assert '"dragons" is not one of the reader\'s tropes' in retries[0]
+
+
+async def test_unknown_series_when_the_reader_has_none() -> None:
+    with pytest.raises(UnexpectedModelBehavior):
+        await run(plan_model(series="Dune"), FakeBackend(books=[]))
 
 
 async def test_invalid_output_is_retried_then_accepted(backend: FakeBackend) -> None:
