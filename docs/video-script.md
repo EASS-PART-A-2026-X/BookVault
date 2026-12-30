@@ -46,9 +46,9 @@ short pause while a page loads is fine.
 **Say:**
 
 > Hi, I'm Gal, and this is Book Vault. I love reading, and I wanted one place for all my books:
-> what I own, what I've read, and what I thought about it. My favourite part is tropes, like
-> "found family" or "enemies to lovers", because that is how readers really choose books. The site
-> is live at bookvault.me. I'm using a demo account with sample data.
+> what I own, what I've read, and what I thought about it. My favourite part is that I get to stay
+> organized with my book collection. The site is live at bookvault.me. I'm using a demo account
+> with sample data.
 
 ## 2. How it is built
 
