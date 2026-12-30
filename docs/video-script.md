@@ -8,7 +8,7 @@ short pause while a page loads is fine.
 |---|---|---|---|---|
 | 1 | Hello | bookvault.me | 0:30 | Purpose |
 | 2 | How it is built | README diagram | 0:45 | Architecture |
-| 3 | Add a book | bookvault.me | 1:10 | Working product |
+| 3 | Add a book | bookvault.me | 1:20 | Working product |
 | 4 | Ask in plain English | bookvault.me | 1:10 | AI, real model |
 | 5 | Saved data | local copy | 0:40 | Persistence |
 | 6 | Something breaks | local copy | 0:45 | Failure and recovery |
@@ -69,7 +69,9 @@ short pause while a page loads is fine.
 1. On bookvault.me, press **Add book**. Title `חולית`, author `פרנק הרברט`, genre Sci-Fi.
 2. Choose **Part of a series** and press **Add book**, so the error shows.
 3. Series name `חולית`. Press **Add book** again.
-4. Wait for the cover. Then choose **Stand-alone books** in the Series filter, and clear it.
+4. Choose **Sci-Fi** in the Genre filter, so both Dune books are close together. *Dune* in English
+   is already in the demo account. Wait for the Hebrew cover, then point at `חולית` and at *Dune*.
+5. Choose **Stand-alone books** in the Series filter, then clear the filters.
 
 **Say:**
 
@@ -77,9 +79,10 @@ short pause while a page loads is fine.
 > The form tells me what's missing, and the backend checks the same rule again. Now I add the name
 > and save.
 >
-> The backend looks for a cover in the language of the title. The title is Hebrew, so I get the
-> Hebrew cover. If it can't find one, I can upload my own picture. And I can filter my books, for
-> example to see only stand-alone books.
+> The backend looks for a cover in the language of the title. For example, this is the same book
+> twice. Here the title is in Hebrew, "חולית", so I see the Hebrew cover. And here the title is
+> "Dune", so I see the English cover. If it can't find one, I can upload my own picture. And I can
+> filter my books, for example to see only stand-alone books.
 
 ## 4. Ask in plain English
 
@@ -94,12 +97,12 @@ short pause while a page loads is fine.
 > unread fantasy with found family.
 >
 > The AI doesn't write a free answer. It must return a search plan: a genre, read or unread, a
-> rating, a trope. Pydantic checks that plan. Then the backend checks it again, and loads the books
+> rating, a trope, a series. Pydantic checks that plan. Then the backend checks it again, and loads the books
 > from its own database. So the AI can't invent a book, and it can't show me another person's
 > books.
 >
 > Here I write "slow-burn" with a line in the middle, and it still finds my "slow burn" trope. The
-> AI has a tool that reads the list of my own tropes.
+> AI has tools that read the lists of my own tropes and series.
 
 ## 5. Saved data
 
@@ -134,7 +137,7 @@ short pause while a page loads is fine.
 
 **Do:**
 1. Show the green run on GitHub Actions, and point at the commit number.
-2. Show the Results table in `eval/results.md`, and point at 92% and the date.
+2. Show the Results table in `eval/results.md`, and point at 100% and the date.
 3. Go back to bookvault.me.
 
 **Say:**
@@ -142,11 +145,11 @@ short pause while a page loads is fine.
 > This is the exact version I'm showing, and all the automatic checks are green. They run the tests
 > for all three services, and a test of the whole system in Docker.
 >
-> The AI is measured too, with twenty-six questions. On November 25th, Claude Haiku found the right
-> books for 92 percent of them. A simple keyword search got 81.
+> The AI is measured too, with thirty questions. On December 30th, Claude Haiku found the right
+> books for all of them. A simple keyword search got 80 percent.
 >
-> It's not perfect. One limitation is that the AI search doesn't know about series yet, so for that
-> I use the filter. That would be my next step. Thank you for watching!
+> It's not perfect. One limitation is that the AI search can only filter my books. It can't
+> answer a question like "what should I read next?". That would be my next step. Thank you for watching!
 
 ## After recording
 
